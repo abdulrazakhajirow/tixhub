@@ -9,7 +9,9 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
+import { getEventById } from '../../data/events';
 import { prototypeListings, prototypeMatch, stadiumSections } from '../../data/matchDetails';
+import { eventKind, formatListingLocation, locationSchema } from '../../utils/ticketLocation';
 
 const defaultFilters = {
   quantity: 'Any',
@@ -42,6 +44,9 @@ export default function MatchDetailsPage({
   onNavigateToMarketplace,
   onNavigateToCheckout,
 }) {
+  const event = getEventById(matchId);
+  const schema = locationSchema(event);
+  const kind = eventKind(event);
   const [selectedSection, setSelectedSection] = useState('All');
   const [selectedListingId, setSelectedListingId] = useState('');
   const [filters, setFilters] = useState(defaultFilters);
@@ -54,10 +59,10 @@ export default function MatchDetailsPage({
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setStatus(matchId === prototypeMatch.id ? 'ready' : 'error');
+      setStatus(event ? 'ready' : 'error');
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [matchId]);
+  }, [event, matchId]);
 
   useEffect(() => {
     if (selectedSection !== 'All') {
@@ -129,31 +134,36 @@ export default function MatchDetailsPage({
     if (!selectedListing || !onNavigateToCheckout) return;
     onNavigateToCheckout({
       id: selectedListing.id,
-      title: prototypeMatch.title,
-      eventTitle: prototypeMatch.title,
-      date: `${prototypeMatch.date} • ${prototypeMatch.kickoff}`,
-      venue: prototypeMatch.venue,
+      title: event.title,
+      eventTitle: event.title,
+      date: `${event.date} • ${event.kickoff}`,
+      venue: `${event.venueName}, ${event.city}`,
       price: selectedListing.price,
       priceFormatted: `SAR ${selectedListing.price.toLocaleString()}`,
-      section: `${selectedListing.stand} Stand ${selectedListing.section}`,
-      seat: `Row ${selectedListing.row}, Seats ${selectedListing.seats}`,
+      section: formatListingLocation(event, selectedListing).sectionLabel,
+      seat: formatListingLocation(event, selectedListing).rowSeats,
+      locationDisplay: formatListingLocation(event, selectedListing).compact,
       image: '/homepage/stadium-hero.avif',
+      category: event.category,
+      eventType: event.type,
       sellerTrust: selectedListing.trustScore,
       fee: selectedListing.fee,
       total: selectedListing.price + selectedListing.fee,
+      matchId: event.id,
     });
   };
 
   return (
     <div className="min-h-screen bg-[#050606] text-[#F4F3EE] selection:bg-[#68E6A0] selection:text-[#050606]">
       <main className="mx-auto w-full max-w-[1440px] px-5 pb-36 pt-8 sm:px-8 lg:px-12 lg:pb-16">
-        <FixtureHeader onBack={onNavigateToMarketplace} />
+        <FixtureHeader event={event} onBack={onNavigateToMarketplace} />
 
         {status === 'loading' && <SeatMarketSkeleton />}
         {status === 'error' && <SeatMarketError onRetry={() => setStatus('ready')} onBack={onNavigateToMarketplace} />}
         {status === 'ready' && (
           <>
             <MobileSectionControl
+              event={event}
               selectedSection={selectedSection}
               setSelectedSection={applySection}
               isMapOpen={isMapOpen}
@@ -165,8 +175,8 @@ export default function MatchDetailsPage({
                 <div data-stadium-map-panel className="border border-[#F4F3EE]/10 bg-[#101313] p-4 sm:p-5">
                   <div className="mb-3 flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">Stadium map</p>
-                      <h2 className="mt-1 font-['Space_Grotesk'] text-2xl font-black">Choose your section</h2>
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">{schema.selectorEyebrow}</p>
+                      <h2 className="mt-1 font-['Space_Grotesk'] text-2xl font-black">{schema.selectorTitle}</h2>
                     </div>
                     <button
                       onClick={clearFilters}
@@ -176,15 +186,23 @@ export default function MatchDetailsPage({
                     </button>
                   </div>
 
-                  <StadiumDiagram
-                    selectedSection={selectedSection}
-                    selectedListing={selectedListing}
-                    onSelectSection={applySection}
-                  />
+                  {kind === 'football' ? (
+                    <StadiumDiagram
+                      selectedSection={selectedSection}
+                      selectedListing={selectedListing}
+                      onSelectSection={applySection}
+                    />
+                  ) : (
+                    <VenueAreaSelector
+                      event={event}
+                      selectedSection={selectedSection}
+                      onSelectSection={applySection}
+                    />
+                  )}
 
                   <div className="mt-3 grid gap-2 text-sm">
                     <StatusLegend />
-                    <SectionSummary selectedSectionMeta={selectedSectionMeta} />
+                    <SectionSummary event={event} selectedSectionMeta={selectedSectionMeta} selectedSection={selectedSection} />
                   </div>
                 </div>
               </aside>
@@ -194,7 +212,7 @@ export default function MatchDetailsPage({
                   <div className="p-4 sm:p-5">
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                       <div>
-                        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">THE SEAT MARKET</p>
+                        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">THE TICKET MARKET</p>
                         <h2 className="mt-1 font-['Space_Grotesk'] text-2xl font-black">Verified ticket listings</h2>
                         <p className="mt-2 text-sm font-semibold text-[#A4AAA6]">
                           {filteredListings.length} tickets found · {activeFilterCount} active filter{activeFilterCount === 1 ? '' : 's'}
@@ -202,6 +220,7 @@ export default function MatchDetailsPage({
                       </div>
 
                       <VisibleFilters
+                        event={event}
                         filters={filters}
                         setFilters={setFilters}
                         sort={sort}
@@ -227,6 +246,7 @@ export default function MatchDetailsPage({
                       <div className="space-y-3">
                         {displayedListings.map((listing) => (
                           <ListingRow
+                            event={event}
                             key={listing.id}
                             listing={listing}
                             selected={listing.id === selectedListingId}
@@ -251,13 +271,14 @@ export default function MatchDetailsPage({
             </section>
 
             {selectedListing && (
-              <PurchaseSummary listing={selectedListing} onContinue={continueToCheckout} />
+              <PurchaseSummary event={event} listing={selectedListing} onContinue={continueToCheckout} />
             )}
 
             <FilterDrawer
               open={isFilterDrawerOpen}
               onClose={() => setIsFilterDrawerOpen(false)}
               filters={filters}
+              event={event}
               setFilters={setFilters}
               clearFilters={clearFilters}
             />
@@ -268,7 +289,9 @@ export default function MatchDetailsPage({
   );
 }
 
-function FixtureHeader({ onBack }) {
+function FixtureHeader({ event, onBack }) {
+  if (!event) return null;
+
   return (
     <header className="overflow-hidden border border-[#F4F3EE]/10 bg-[#101313]">
       <div className="relative grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_300px] lg:items-stretch">
@@ -278,54 +301,73 @@ function FixtureHeader({ onBack }) {
             className="inline-flex items-center gap-2 text-sm font-black text-[#68E6A0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Matches
+            Back to Events
           </button>
-          <p className="mt-5 text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">{prototypeMatch.competition}</p>
+          <p className="mt-5 text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">{event.category} · {event.type}</p>
           <h1 className="mt-3 font-['Space_Grotesk'] text-4xl font-black leading-none tracking-tight sm:text-5xl">
-            {prototypeMatch.title}
+            {event.title}
           </h1>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-[#A4AAA6]">
-            <span>{prototypeMatch.date}</span>
-            <span>{prototypeMatch.kickoff}</span>
-            <span>{prototypeMatch.venue}</span>
+            <span>{event.date}</span>
+            <span>{event.kickoff}</span>
+            <span>{event.venueName}, {event.city}</span>
           </div>
           <p className="mt-5 text-sm font-black uppercase tracking-[0.12em] text-[#68E6A0]">
-            High demand · 126 verified listings · SAR 505–580
+            {event.demand} demand · {event.listings} verified listings · {event.marketRange}
           </p>
         </div>
-        <FixtureArtwork />
+        <FixtureArtwork event={event} />
       </div>
     </header>
   );
 }
 
-function FixtureArtwork() {
+function FixtureArtwork({ event }) {
+  const objectPosition = categoryImagePosition(event?.category, event?.type);
   return (
     <div className="relative min-h-44 overflow-hidden border border-[#F4F3EE]/10 bg-[#050606]" aria-hidden="true">
-      <div className="absolute inset-0 bg-[linear-gradient(135deg,#143D36_0%,#1c7458_42%,#101313_100%)]" />
-      <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(90deg,rgba(244,243,238,.16)_1px,transparent_1px),linear-gradient(rgba(244,243,238,.10)_1px,transparent_1px)] [background-size:42px_42px]" />
-      <div className="absolute left-1/2 top-1/2 h-28 w-48 -translate-x-1/2 -translate-y-1/2 border border-[#F4F3EE]/35" />
-      <div className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F4F3EE]/28" />
+      <img
+        src="/event-imagery/category-panels.png"
+        alt=""
+        width="2172"
+        height="724"
+        loading="eager"
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ objectPosition }}
+      />
+      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(20,61,54,0.42),rgba(5,6,6,0.78)_62%,rgba(5,6,6,0.92))]" />
       <div className="absolute right-5 top-5 flex h-14 w-14 items-center justify-center border border-[#F4F3EE]/20 bg-[#050606]/40 font-['Space_Grotesk'] text-xl font-black">
-        RF
+        {event?.symbol || 'GT'}
       </div>
     </div>
   );
 }
 
-function MobileSectionControl({ selectedSection, setSelectedSection, isMapOpen, setIsMapOpen }) {
+function categoryImagePosition(category = '', type = '') {
+  const value = `${category} ${type}`.toLowerCase();
+  if (value.includes('football')) return '8% center';
+  if (value.includes('tennis')) return '27% center';
+  if (value.includes('concert')) return '47% center';
+  if (value.includes('festival')) return '64% center';
+  if (value.includes('theatre')) return '79% center';
+  if (value.includes('comedy')) return '95% center';
+  return '50% center';
+}
+
+function MobileSectionControl({ event, selectedSection, setSelectedSection, isMapOpen, setIsMapOpen }) {
+  const schema = locationSchema(event);
   return (
     <section className="mt-5 grid gap-3 lg:hidden">
       <label className="block">
-        <span className="mb-2 block text-xs font-black uppercase tracking-[0.16em] text-[#A4AAA6]">Section selection</span>
+        <span className="mb-2 block text-xs font-black uppercase tracking-[0.16em] text-[#A4AAA6]">{schema.primaryLabel} selection</span>
         <select
           value={selectedSection}
           onChange={(event) => setSelectedSection(event.target.value)}
           className="min-h-12 w-full border border-[#F4F3EE]/12 bg-[#101313] px-3 py-3 text-base font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
         >
-          <option value="All">All sections</option>
+          <option value="All">All areas</option>
           {stadiumSections.map((section) => (
-            <option key={section.id} value={section.id}>{section.stand} Stand - {section.id}</option>
+            <option key={section.id} value={section.id}>{areaOptionLabel(event, section)}</option>
           ))}
         </select>
       </label>
@@ -334,10 +376,35 @@ function MobileSectionControl({ selectedSection, setSelectedSection, isMapOpen, 
         className="inline-flex min-h-12 items-center justify-between border border-[#F4F3EE]/12 bg-[#101313] px-4 text-sm font-black text-[#F4F3EE]"
         aria-expanded={isMapOpen}
       >
-        Stadium diagram
+        {schema.selectorEyebrow}
         <ChevronDown className={`h-4 w-4 transition-transform ${isMapOpen ? 'rotate-180' : ''}`} />
       </button>
     </section>
+  );
+}
+
+function VenueAreaSelector({ event, selectedSection, onSelectSection }) {
+  return (
+    <div className="grid gap-3 bg-[#0B0D0C] p-3 sm:grid-cols-2">
+      {stadiumSections.slice(0, eventKind(event) === 'festival' ? 4 : 6).map((section) => {
+        const selected = selectedSection === section.id;
+        const details = getSectionDetails(section.id);
+        return (
+          <button
+            key={section.id}
+            onClick={() => onSelectSection(section.id)}
+            className={`min-h-20 border px-4 py-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] ${
+              selected ? 'border-[#68E6A0] bg-[#68E6A0]/14' : 'border-[#F4F3EE]/10 bg-[#101313]'
+            }`}
+            aria-pressed={selected}
+          >
+            <span className="block text-sm font-black text-[#F4F3EE]">{areaOptionLabel(event, section)}</span>
+            <span className="mt-1 block text-xs font-bold text-[#A4AAA6]">{details.count} listings · From SAR {details.fromPrice}</span>
+            {section.availability === 'limited' && <span className="mt-2 inline-flex items-center gap-2 text-xs font-black text-[#F2B766]"><span className="h-2 w-2 rounded-full bg-[#F2B766]" />Limited</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -351,7 +418,7 @@ function StadiumDiagram({ selectedSection, selectedListing, onSelectSection }) {
         viewBox="0 0 680 470"
         className="block h-auto w-full"
         role="img"
-        aria-label="Interactive stadium seating map"
+        aria-label="Interactive venue section map"
       >
         <rect x="66" y="42" width="548" height="386" rx="88" fill="#080A09" stroke="#24352D" strokeWidth="2" />
         <rect x="205" y="169" width="270" height="132" rx="4" fill="#10251A" stroke="#2A7E50" strokeWidth="1.5" />
@@ -425,15 +492,15 @@ function StadiumDiagram({ selectedSection, selectedListing, onSelectSection }) {
   );
 }
 
-function SectionSummary({ selectedSectionMeta }) {
+function SectionSummary({ event, selectedSectionMeta, selectedSection }) {
   if (!selectedSectionMeta) {
-    return <p className="text-sm font-black text-[#F4F3EE]">All sections · {prototypeListings.length} verified listings · From SAR {lowestPrice(prototypeListings)}</p>;
+    return <p className="text-sm font-black text-[#F4F3EE]">All areas · {prototypeListings.length} verified listings · From SAR {lowestPrice(prototypeListings)}</p>;
   }
 
   const details = getSectionDetails(selectedSectionMeta.id);
   return (
     <p className="text-sm font-black text-[#F4F3EE]">
-      {selectedSectionMeta.stand} Stand · Section {selectedSectionMeta.id}
+      {selectedSection === 'All' ? 'All areas' : areaOptionLabel(event, selectedSectionMeta)}
       <span className="block pt-1 text-xs font-bold text-[#A4AAA6]">
         {details.count} verified listing{details.count === 1 ? '' : 's'} · From SAR {details.fromPrice}
       </span>
@@ -463,11 +530,12 @@ function LegendItem({ tone, label }) {
   );
 }
 
-function VisibleFilters({ filters, setFilters, sort, setSort, activeFilterCount, openMoreFilters }) {
+function VisibleFilters({ event, filters, setFilters, sort, setSort, activeFilterCount, openMoreFilters }) {
+  const schema = locationSchema(event);
   return (
     <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-[120px_140px_130px_160px_auto] 2xl:items-end">
       <FilterSelect label="Quantity" value={filters.quantity} options={['Any', '1', '2', '3', '4']} onChange={(value) => setFilters((current) => ({ ...current, quantity: value }))} />
-      <FilterSelect label="Section" value={filters.section} options={['All', ...stadiumSections.map((item) => item.id)]} onChange={(value) => setFilters((current) => ({ ...current, section: value }))} />
+      <FilterSelect label={schema.primaryLabel} value={filters.section} options={['All', ...stadiumSections.map((item) => item.id)]} formatOption={(value) => value === 'All' ? 'All' : areaOptionLabel(event, stadiumSections.find((item) => item.id === value) || { id: value })} onChange={(value) => setFilters((current) => ({ ...current, section: value }))} />
       <FilterSelect label="Price" value={filters.priceRange} options={['Any', '510', '540', '580']} onChange={(value) => setFilters((current) => ({ ...current, priceRange: value }))} />
       <FilterSelect label="Sort" value={sort} options={sortOptions} onChange={setSort} />
       <button
@@ -481,10 +549,13 @@ function VisibleFilters({ filters, setFilters, sort, setSort, activeFilterCount,
   );
 }
 
-function MoreFilterControls({ filters, setFilters }) {
+function MoreFilterControls({ event, filters, setFilters }) {
+  const schema = locationSchema(event);
+  const areaField = schema.fields.find((field) => field.options);
+  const areaOptions = ['All', ...(areaField?.options || []).filter((option) => option !== 'Not shown on ticket')];
   return (
     <>
-      <FilterSelect label="Stand" value={filters.stand} options={['All', 'North', 'South', 'East', 'West']} onChange={(value) => setFilters((current) => ({ ...current, stand: value, section: 'All' }))} />
+      <FilterSelect label={schema.areaLabel} value={filters.stand} options={areaOptions} onChange={(value) => setFilters((current) => ({ ...current, stand: value, section: 'All' }))} />
       <FilterSelect label="Transfer type" value={filters.transferType} options={['Any', 'Instant mobile transfer', 'Mobile transfer', 'Seller confirms transfer']} onChange={(value) => setFilters((current) => ({ ...current, transferType: value }))} />
       <label className="flex min-h-11 items-center justify-between border border-[#F4F3EE]/10 bg-[#050606] px-3 py-2 text-xs font-black text-[#F4F3EE]">
         Verified only
@@ -499,7 +570,7 @@ function MoreFilterControls({ filters, setFilters }) {
   );
 }
 
-function FilterSelect({ label, value, options, onChange }) {
+function FilterSelect({ label, value, options, onChange, formatOption: customFormatOption }) {
   return (
     <label className="block">
       <span className="mb-1 block text-[10px] font-black uppercase tracking-[0.14em] text-[#A4AAA6]">{label}</span>
@@ -509,7 +580,7 @@ function FilterSelect({ label, value, options, onChange }) {
         className="min-h-11 w-full border border-[#F4F3EE]/10 bg-[#050606] px-3 py-2 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
       >
         {options.map((option) => (
-          <option key={option} value={option}>{formatFilterOption(label, option)}</option>
+          <option key={option} value={option}>{customFormatOption ? customFormatOption(option) : formatFilterOption(label, option)}</option>
         ))}
       </select>
     </label>
@@ -545,8 +616,9 @@ function BuyerProtectionNotice() {
   );
 }
 
-function ListingRow({ listing, selected, onSelect, expanded, onToggleSeller }) {
+function ListingRow({ event, listing, selected, onSelect, expanded, onToggleSeller }) {
   const total = listing.price + listing.fee;
+  const location = formatListingLocation(event, listing);
 
   return (
     <article
@@ -559,10 +631,10 @@ function ListingRow({ listing, selected, onSelect, expanded, onToggleSeller }) {
             {selected && <span className="border border-[#68E6A0]/45 px-2 py-1 text-[10px] font-black text-[#68E6A0]">SELECTED</span>}
           </div>
           <h3 className="mt-2 font-['Space_Grotesk'] text-xl font-black text-[#F4F3EE]">
-            {listing.stand} Stand · Section {listing.section}
+            {location.primary}
           </h3>
           <p className="mt-1 text-sm font-semibold text-[#A4AAA6]">
-            Row {listing.row} · Seats {listing.seats}
+            {location.secondary}
           </p>
         </div>
 
@@ -613,8 +685,9 @@ function ListingRow({ listing, selected, onSelect, expanded, onToggleSeller }) {
   );
 }
 
-function PurchaseSummary({ listing, onContinue }) {
+function PurchaseSummary({ event, listing, onContinue }) {
   const total = listing.price + listing.fee;
+  const location = formatListingLocation(event, listing);
 
   return (
     <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-[#68E6A0]/35 bg-[#101313] px-5 py-4 shadow-2xl shadow-black/40 lg:left-auto lg:right-12 lg:top-28 lg:bottom-auto lg:w-[340px] lg:border lg:px-5">
@@ -622,10 +695,10 @@ function PurchaseSummary({ listing, onContinue }) {
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">Purchase summary</p>
           <p className="mt-2 text-sm font-black text-[#F4F3EE]">
-            {listing.stand} Stand · Section {listing.section}
+            {location.primary}
           </p>
           <p className="mt-1 text-sm font-semibold text-[#A4AAA6]">
-            Row {listing.row} · Seats {listing.seats}
+            {location.secondary}
           </p>
         </div>
         <div className="grid gap-2 py-2 text-sm font-bold">
@@ -661,13 +734,13 @@ function NoListingsState({ clearFilters }) {
   return (
     <div className="p-8 text-center">
       <Ticket className="mx-auto h-10 w-10 text-[#68E6A0]" />
-      <h2 className="mt-4 font-['Space_Grotesk'] text-2xl font-black">No listings in this section.</h2>
+      <h2 className="mt-4 font-['Space_Grotesk'] text-2xl font-black">No listings in this area.</h2>
       <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-6 text-[#A4AAA6]">
-        This prototype section has no verified listings matching the current filters. View all sections to compare available seats.
+        This prototype area has no verified listings matching the current filters. View all areas to compare available tickets.
       </p>
       <button onClick={clearFilters} className="mt-5 inline-flex items-center gap-2 bg-[#68E6A0] px-4 py-3 text-sm font-black text-[#050606]">
         <RotateCcw className="h-4 w-4" />
-        View all sections
+        View all areas
       </button>
     </div>
   );
@@ -675,7 +748,7 @@ function NoListingsState({ clearFilters }) {
 
 function SeatMarketSkeleton() {
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[44%_minmax(0,56%)]" aria-label="Loading seat market">
+    <div className="mt-6 grid gap-6 lg:grid-cols-[44%_minmax(0,56%)]" aria-label="Loading ticket market">
       <div className="h-[520px] animate-pulse border border-[#F4F3EE]/10 bg-[#101313]" />
       <div className="space-y-3">
         {[0, 1, 2, 3].map((item) => (
@@ -692,19 +765,19 @@ function SeatMarketError({ onRetry, onBack }) {
   return (
     <div className="mt-6 border border-[#E87064]/40 bg-[#101313] p-8">
       <AlertTriangle className="h-9 w-9 text-[#E87064]" />
-      <h2 className="mt-4 font-['Space_Grotesk'] text-3xl font-black">Could not load this match.</h2>
+      <h2 className="mt-4 font-['Space_Grotesk'] text-3xl font-black">Could not load this event.</h2>
       <p className="mt-2 max-w-xl text-sm font-semibold leading-6 text-[#A4AAA6]">
-        The prototype seat market is available for Riyadh Falcons vs Jeddah Waves. Retry the request or return to matches.
+        This prototype event is not available. Retry the request or return to events.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <button onClick={onRetry} className="border border-[#F4F3EE]/14 px-5 py-3 text-sm font-black text-[#F4F3EE]">Retry</button>
-        <button onClick={onBack} className="bg-[#68E6A0] px-5 py-3 text-sm font-black text-[#050606]">Back to Matches</button>
+        <button onClick={onBack} className="bg-[#68E6A0] px-5 py-3 text-sm font-black text-[#050606]">Back to Events</button>
       </div>
     </div>
   );
 }
 
-function FilterDrawer({ open, onClose, filters, setFilters, clearFilters }) {
+function FilterDrawer({ open, onClose, event, filters, setFilters, clearFilters }) {
   if (!open) return null;
 
   return (
@@ -718,7 +791,7 @@ function FilterDrawer({ open, onClose, filters, setFilters, clearFilters }) {
           </button>
         </div>
         <div className="grid gap-4">
-          <MoreFilterControls filters={filters} setFilters={setFilters} />
+          <MoreFilterControls event={event} filters={filters} setFilters={setFilters} />
         </div>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button onClick={clearFilters} className="inline-flex items-center justify-center gap-2 border border-[#F4F3EE]/12 px-4 py-3 text-sm font-black text-[#F4F3EE]">
@@ -749,6 +822,21 @@ function getSectionDetails(sectionId) {
 function lowestPrice(listings) {
   if (listings.length === 0) return 505;
   return Math.min(...listings.map((listing) => listing.price));
+}
+
+function areaOptionLabel(event, section) {
+  const kind = eventKind(event);
+  const id = section?.id || '';
+  const stand = section?.stand || 'Area';
+  const maps = {
+    football: `${stand} Stand - ${id}`,
+    tennis: `${stand === 'North' ? 'Courtside' : stand === 'South' ? 'Baseline' : stand === 'East' ? 'Sideline' : 'Upper Court'} - ${id}`,
+    concert: `${stand === 'North' ? 'Floor' : stand === 'South' ? 'Lower Bowl' : stand === 'East' ? 'Upper Bowl' : 'VIP Tier'} - ${id}`,
+    festival: `${id === 'N1' ? 'General Admission' : id === 'N2' ? 'VIP Weekend' : id === 'N3' ? 'Premium Viewing' : 'Single Day Pass'}`,
+    theatre: `${stand === 'North' ? 'Stalls' : stand === 'South' ? 'Balcony' : stand === 'East' ? 'Dress Circle' : 'Box'} - ${id}`,
+    comedy: `${stand === 'North' ? 'Main Floor' : stand === 'South' ? 'Balcony' : stand === 'East' ? 'Premium Table' : 'Rear Floor'} - ${id}`,
+  };
+  return maps[kind] || `${stand} - ${id}`;
 }
 
 function readableKey(key) {

@@ -9,87 +9,30 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import { prototypeEvents } from '../../data/events';
+import { eventKind, formatSellLocation, locationSchema } from '../../utils/ticketLocation';
 
-const fixtures = [
-  {
-    id: 'RF-JW-1024',
-    homeTeam: 'Riyadh Falcons',
-    awayTeam: 'Jeddah Waves',
-    competition: 'Prototype Saudi Matchday',
-    title: 'Riyadh Falcons vs Jeddah Waves',
-    date: 'Saturday, 24 October',
-    matchDate: '2026-10-24',
-    kickoff: '20:30',
-    stadium: 'Kingdom Arena',
-    venue: 'Kingdom Arena, Riyadh',
-    city: 'Riyadh',
-    country: 'Saudi Arabia',
-    range: [505, 580],
-  },
-  {
-    id: 'DL-ES-1101',
-    homeTeam: 'Desert Lions',
-    awayTeam: 'Eastern Stars',
-    competition: 'Prototype Cup Night',
-    title: 'Desert Lions vs Eastern Stars',
-    date: 'Friday, 1 November',
-    matchDate: '2026-11-01',
-    kickoff: '21:00',
-    stadium: 'Prince Abdullah Al Faisal Stadium',
-    venue: 'Prince Abdullah Al Faisal Stadium, Jeddah',
-    city: 'Jeddah',
-    country: 'Saudi Arabia',
-    range: [390, 455],
-  },
-  {
-    id: 'CU-RSA-1107',
-    homeTeam: 'Capital United',
-    awayTeam: 'Red Sea Athletic',
-    competition: 'Prototype Derby',
-    title: 'Capital United vs Red Sea Athletic',
-    date: 'Thursday, 7 November',
-    matchDate: '2026-11-07',
-    kickoff: '19:45',
-    stadium: 'Al-Awwal Park',
-    venue: 'Al-Awwal Park, Riyadh',
-    city: 'Riyadh',
-    country: 'Saudi Arabia',
-    range: [505, 610],
-  },
-  {
-    id: 'NK-CFC-1115',
-    homeTeam: 'Najd Knights',
-    awayTeam: 'Coastal FC',
-    competition: 'Prototype League Fixture',
-    title: 'Najd Knights vs Coastal FC',
-    date: 'Friday, 15 November',
-    matchDate: '2026-11-15',
-    kickoff: '20:15',
-    stadium: 'Mrsool Park',
-    venue: 'Mrsool Park, Riyadh',
-    city: 'Riyadh',
-    country: 'Saudi Arabia',
-    range: [280, 360],
-  },
-  {
-    id: 'KC-OU-1122',
-    homeTeam: 'Kingdom Club',
-    awayTeam: 'Oasis United',
-    competition: 'Prototype Matchday',
-    title: 'Kingdom Club vs Oasis United',
-    date: 'Friday, 22 November',
-    matchDate: '2026-11-22',
-    kickoff: '18:50',
-    stadium: 'King Abdullah Sports City',
-    venue: 'King Abdullah Sports City, Jeddah',
-    city: 'Jeddah',
-    country: 'Saudi Arabia',
-    range: [335, 420],
-  },
-];
+const fixtures = prototypeEvents.map((event) => {
+  const [rangeMin, rangeMax] = event.marketRange.replace('SAR ', '').split('-').map((value) => Number(value));
+  return {
+    id: event.id,
+    homeTeam: event.title,
+    awayTeam: event.type,
+    competition: event.category,
+    title: event.title,
+    date: event.date,
+    matchDate: prototypeDateToIso(event.date),
+    kickoff: event.kickoff,
+    stadium: event.venueName,
+    venue: `${event.venueName}, ${event.city}`,
+    city: event.city,
+    country: event.country,
+    range: [rangeMin, rangeMax],
+  };
+});
 
 const steps = [
-  { id: 0, short: 'Enter Match', title: 'Which match is your ticket for?' },
+  { id: 0, short: 'Enter Event', title: 'Which event is your ticket for?' },
   { id: 1, short: 'Ticket Details', title: 'Tell us about your ticket.' },
   { id: 2, short: 'Upload Ticket', title: 'Upload your ticket for review.' },
   { id: 3, short: 'Price Suggestion', title: 'Choose your listing price.' },
@@ -124,8 +67,10 @@ const initialForm = {
 };
 
 const draftKey = 'greenticket-sell-draft-v1';
+const dashboardPreferredTabKey = 'greenticket-account-preferred-tab-v1';
+const correctionKey = 'greenticket-sell-correction-v1';
 
-export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, onNavigateToDashboard }) {
+export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAuth, onNavigateToDashboard, onNavigateToStubs, onNavigateToProfile, onNavigateToSettings, onNavigateToReview, onSearchSubmit, onLogout }) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(initialForm);
   const [query, setQuery] = useState('');
@@ -136,7 +81,9 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
   const [hasStoredDraft, setHasStoredDraft] = useState(() => Boolean(window.localStorage.getItem(draftKey)));
   const [previewOpen, setPreviewOpen] = useState(false);
   const uploadInputRef = useRef(null);
+  const priceInputRef = useRef(null);
   const didMountRef = useRef(false);
+  const [correction, setCorrection] = useState(() => readCorrection());
 
   useEffect(() => {
     if (hasStoredDraft) return;
@@ -153,10 +100,24 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
 
   const possibleFixture = findPossibleFixture(form);
   const selectedFixture = fixtures.find((fixture) => fixture.id === form.fixtureId);
-  const matchStatus = selectedFixture ? 'Existing fixture match' : 'New Match — Requires Review';
+  const matchStatus = selectedFixture ? 'Existing marketplace event' : 'New Event — Requires Review';
   const pricing = useMemo(() => calculatePricing(form.price), [form.price]);
   const progress = Math.round(((step + 1) / steps.length) * 100);
-  const actionDisabled = submission.status === 'loading' || Object.keys(validateStep(step, form, upload)).length > 0;
+  const currentErrors = validateStep(step, form, upload, selectedFixture);
+  const actionDisabled = submission.status === 'loading' || (step !== 3 && Object.keys(currentErrors).length > 0);
+
+  useEffect(() => {
+    if (!correction) return;
+    setStep(correction.step ?? 1);
+    setErrors((current) => ({ ...current, [correction.field]: correction.message }));
+    setForm((current) => ({
+      ...current,
+      homeTeam: correction.match || current.homeTeam,
+      competition: correction.category || current.competition,
+      stadium: correction.venue?.split(',')[0] || current.stadium,
+      city: correction.venue?.split(',')[1]?.trim() || current.city,
+    }));
+  }, [correction]);
 
   const updateForm = (key, value) => {
     setForm((current) => {
@@ -168,6 +129,10 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
       return next;
     });
     setErrors((current) => ({ ...current, [key]: '' }));
+    if (correction?.field === key && String(value).trim()) {
+      window.localStorage.removeItem(correctionKey);
+      setCorrection(null);
+    }
   };
 
   const applyFixture = (fixture) => {
@@ -192,8 +157,11 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
   };
 
   const continueStep = () => {
-    const nextErrors = validateStep(step, form, upload);
+    const nextErrors = validateStep(step, form, upload, selectedFixture);
     setErrors(nextErrors);
+    if (step === 3 && nextErrors.price) {
+      window.setTimeout(() => priceInputRef.current?.focus(), 0);
+    }
     if (Object.keys(nextErrors).length > 0) return;
     if (step === 4) {
       submitListing();
@@ -266,6 +234,7 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
         return;
       }
       const reference = `GTH-LIST-${Math.floor(1000 + Math.random() * 9000)}`;
+      persistSubmittedListing(form, pricing, reference);
       setSubmission({ status: 'success', reference });
       window.localStorage.removeItem(draftKey);
     }, 800);
@@ -273,21 +242,29 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
 
   if (submission.status === 'success') {
     return (
-      <SellShell onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth}>
+      <SellShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth} onNavigateToDashboard={onNavigateToDashboard} onNavigateToStubs={onNavigateToStubs} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
         <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
           <div className="bg-[#101313] p-6 sm:p-8">
             <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Listing submitted for review.</p>
             <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">LISTING SUBMITTED FOR REVIEW.</h1>
             <div className="mt-6 grid gap-3 text-sm font-bold text-[#A4AAA6]">
               <SummaryLine label="Reference" value={submission.reference} />
-              <SummaryLine label="Match" value={matchTitle(form)} />
-              <SummaryLine label="Seat" value={`${form.stand} Stand · Section ${form.section} · Row ${form.row} · Seat ${seatLabel(form)}`} />
+              <SummaryLine label="Event" value={matchTitle(form)} />
+              <SummaryLine label="Ticket" value={formatSellLocation(form)} />
               <SummaryLine label="Entered price" value={`SAR ${pricing.price}`} />
               <SummaryLine label="Review status" value="Verification pending" />
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button onClick={onNavigateToDashboard} className="min-h-12 bg-[#68E6A0] px-5 text-sm font-black text-[#050606]">View My Listings</button>
-              <button onClick={onNavigateToMarketplace} className="min-h-12 border border-[#F4F3EE]/14 px-5 text-sm font-black text-[#F4F3EE]">Return to Matches</button>
+              <button
+                onClick={() => {
+                  window.localStorage.setItem(dashboardPreferredTabKey, 'listings');
+                  onNavigateToDashboard();
+                }}
+                className="min-h-12 bg-[#68E6A0] px-5 text-sm font-black text-[#050606]"
+              >
+                View My Listings
+              </button>
+              <button onClick={onNavigateToMarketplace} className="min-h-12 border border-[#F4F3EE]/14 px-5 text-sm font-black text-[#F4F3EE]">Return to Events</button>
             </div>
           </div>
         </main>
@@ -296,28 +273,44 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
   }
 
   return (
-    <SellShell onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth}>
+    <SellShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth} onNavigateToDashboard={onNavigateToDashboard} onNavigateToStubs={onNavigateToStubs} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
       <main className="mx-auto w-full max-w-[1440px] px-5 pb-28 pt-8 sm:px-8 lg:px-12 lg:pb-16">
         <header className="border-b border-[#F4F3EE]/10 pb-6">
-          <button onClick={onNavigateToMarketplace} className="mb-5 inline-flex items-center gap-2 text-sm font-black text-[#68E6A0]">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Matches
-          </button>
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Sell a ticket</p>
-          <h1 className="mt-3 font-['Space_Grotesk'] text-5xl font-black leading-none text-[#F4F3EE] sm:text-6xl">
-            LIST IT WITH<br />CONFIDENCE.
-          </h1>
-          <p className="mt-4 max-w-xl text-base font-semibold leading-7 text-[#A4AAA6]">
-            Create a clear, verified football ticket listing in a few guided steps.
-          </p>
-          <p className="mt-3 text-sm font-bold text-[#F4F3EE]">You can review every detail before publishing.</p>
-          {(hasStoredDraft || draftNotice) && (
-            <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-bold">
-              {hasStoredDraft && <button onClick={loadDraft} className="border border-[#68E6A0]/35 px-3 py-2 text-[#68E6A0]">Continue draft</button>}
-              {hasStoredDraft && <button onClick={discardDraft} className="px-3 py-2 text-[#A4AAA6]">Discard draft</button>}
-              {draftNotice && <span className="text-[#A4AAA6]">{draftNotice}</span>}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch">
+            <div>
+              <button onClick={onNavigateToMarketplace} className="mb-5 inline-flex items-center gap-2 text-sm font-black text-[#68E6A0]">
+                <ArrowLeft className="h-4 w-4" />
+                Back to Events
+              </button>
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Sell a ticket</p>
+              <h1 className="mt-3 font-['Space_Grotesk'] text-5xl font-black leading-none text-[#F4F3EE] sm:text-6xl">
+                LIST IT WITH<br />CONFIDENCE.
+              </h1>
+              <p className="mt-4 max-w-xl text-base font-semibold leading-7 text-[#A4AAA6]">
+                Create a clear, verified event ticket listing in a few guided steps.
+              </p>
+              <p className="mt-3 text-sm font-bold text-[#F4F3EE]">You can review every detail before publishing.</p>
+              {(hasStoredDraft || draftNotice) && (
+                <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-bold">
+                  {hasStoredDraft && <button onClick={loadDraft} className="border border-[#68E6A0]/35 px-3 py-2 text-[#68E6A0]">Continue draft</button>}
+                  {hasStoredDraft && <button onClick={discardDraft} className="px-3 py-2 text-[#A4AAA6]">Discard draft</button>}
+                  {draftNotice && <span className="text-[#A4AAA6]">{draftNotice}</span>}
+                </div>
+              )}
             </div>
-          )}
+            <div className="relative min-h-36 overflow-hidden bg-[#101313] sm:min-h-44 lg:min-h-full" aria-hidden="true">
+              <img
+                src="/event-imagery/category-panels.png"
+                alt=""
+                width="2172"
+                height="724"
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ objectPosition: '63% center' }}
+              />
+              <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(20,61,54,0.22),rgba(5,6,6,0.72))]" />
+            </div>
+          </div>
         </header>
 
         <MobileProgress step={step} progress={progress} />
@@ -345,8 +338,10 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
               setUpload={setUpload}
               retryUpload={retryUpload}
               pricing={pricing}
+              priceInputRef={priceInputRef}
               setStep={setStep}
               submission={submission}
+              correction={correction}
             />
           </section>
 
@@ -413,7 +408,7 @@ export default function SellPage({ onNavigateToMarketplace, onNavigateToAuth, on
   );
 }
 
-function SellShell({ children, onNavigateToMarketplace, onNavigateToAuth }) {
+function SellShell({ children, user, onLogout, onNavigateToMarketplace, onNavigateToAuth, onNavigateToDashboard, onNavigateToStubs, onNavigateToProfile, onNavigateToSettings, onNavigateToReview, onSearchSubmit }) {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#050606] text-[#F4F3EE] selection:bg-[#68E6A0] selection:text-[#050606]">
       <GlobalHeader
@@ -421,6 +416,14 @@ function SellShell({ children, onNavigateToMarketplace, onNavigateToAuth }) {
         onNavigateToMarketplace={onNavigateToMarketplace}
         onNavigateToSell={() => {}}
         onNavigateToAuth={onNavigateToAuth}
+        onNavigateToStubs={onNavigateToStubs}
+        onNavigateToDashboard={onNavigateToDashboard}
+        onNavigateToProfile={onNavigateToProfile}
+        onNavigateToSettings={onNavigateToSettings}
+        onNavigateToReview={onNavigateToReview}
+        onSearchSubmit={onSearchSubmit}
+        onLogout={onLogout}
+        user={user}
       />
       {children}
     </div>
@@ -499,12 +502,12 @@ function SelectMatchStep({ fixtures, selectedFixture, possibleFixture, form, upd
   return (
     <div className="mt-6 space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Home team" required value={form.homeTeam} error={errors.homeTeam} onChange={(value) => updateForm('homeTeam', value)} placeholder="Riyadh Falcons" />
-        <TextField label="Away team" required value={form.awayTeam} error={errors.awayTeam} onChange={(value) => updateForm('awayTeam', value)} placeholder="Jeddah Waves" />
-        <TextField label="Competition" value={form.competition} onChange={(value) => updateForm('competition', value)} placeholder="Prototype Saudi Matchday" />
-        <TextField label="Match date" required type="date" value={form.matchDate} error={errors.matchDate} onChange={(value) => updateForm('matchDate', value)} />
-        <TextField label="Kickoff time" required type="time" value={form.kickoff} error={errors.kickoff} onChange={(value) => updateForm('kickoff', value)} />
-        <TextField label="Stadium" required value={form.stadium} error={errors.stadium} onChange={(value) => updateForm('stadium', value)} placeholder="Kingdom Arena" />
+        <TextField label="Event name" required value={form.homeTeam} error={errors.homeTeam} onChange={(value) => updateForm('homeTeam', value)} placeholder="Sound Valley Live: Raneem" />
+        <TextField label="Performer, opponent or production" required value={form.awayTeam} error={errors.awayTeam} onChange={(value) => updateForm('awayTeam', value)} placeholder="Arena concert, football match or theatre show" />
+        <TextField label="Category or competition" value={form.competition} onChange={(value) => updateForm('competition', value)} placeholder="Concerts, Sports, Theatre and comedy" />
+        <TextField label="Event date" required type="date" value={form.matchDate} error={errors.matchDate} onChange={(value) => updateForm('matchDate', value)} />
+        <TextField label="Start time" required type="time" value={form.kickoff} error={errors.kickoff} onChange={(value) => updateForm('kickoff', value)} />
+        <TextField label="Venue" required value={form.stadium} error={errors.stadium} onChange={(value) => updateForm('stadium', value)} placeholder="Riyadh Arena" />
         <TextField label="City" required value={form.city} error={errors.city} onChange={(value) => updateForm('city', value)} placeholder="Riyadh" />
         <TextField label="Country" required value={form.country} error={errors.country} onChange={(value) => updateForm('country', value)} placeholder="Saudi Arabia" />
       </div>
@@ -532,28 +535,28 @@ function SelectMatchStep({ fixtures, selectedFixture, possibleFixture, form, upd
 
       {possibleFixture && !selectedFixture && (
         <div className="bg-[#050606] p-4 ring-1 ring-[#68E6A0]/35">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#68E6A0]">Possible match found</p>
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#68E6A0]">Possible event found</p>
           <p className="mt-3 font-['Space_Grotesk'] text-xl font-black text-[#F4F3EE]">{possibleFixture.title}</p>
           <p className="mt-2 text-sm font-bold text-[#A4AAA6]">{possibleFixture.date} · {possibleFixture.kickoff} · {possibleFixture.venue}</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <button onClick={() => applyFixture(possibleFixture)} className="bg-[#68E6A0] px-4 py-3 text-sm font-black text-[#050606]">Use this match</button>
-            <button onClick={() => rejectFixture(possibleFixture)} className="border border-[#F4F3EE]/14 px-4 py-3 text-sm font-black text-[#F4F3EE]">This is not my match</button>
+            <button onClick={() => applyFixture(possibleFixture)} className="bg-[#68E6A0] px-4 py-3 text-sm font-black text-[#050606]">Use this event</button>
+            <button onClick={() => rejectFixture(possibleFixture)} className="border border-[#F4F3EE]/14 px-4 py-3 text-sm font-black text-[#F4F3EE]">This is not my event</button>
           </div>
         </div>
       )}
 
       {!selectedFixture && isMatchDetailsComplete(form) && (!possibleFixture || form.ignoredFixtureId === possibleFixture.id) && (
         <div className="bg-[#050606] p-4">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#F2B766]">New Match — Requires Review</p>
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#F2B766]">New Event — Requires Review</p>
           <p className="mt-2 text-sm font-semibold leading-6 text-[#A4AAA6]">
-            This submission can continue for review, but it will not automatically create a public marketplace fixture.
+            This submission can continue for review, but it will not automatically create a public marketplace event.
           </p>
         </div>
       )}
 
       {selectedFixture && (
         <div className="bg-[#050606] p-4">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#68E6A0]">Existing fixture match</p>
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#68E6A0]">Existing marketplace event</p>
           <p className="mt-2 text-sm font-bold text-[#F4F3EE]">{selectedFixture.title}</p>
         </div>
       )}
@@ -562,20 +565,44 @@ function SelectMatchStep({ fixtures, selectedFixture, possibleFixture, form, upd
   );
 }
 
-function SeatDetailsStep({ form, updateForm, errors }) {
+function SeatDetailsStep({ form, updateForm, errors, correction }) {
   const quantity = Number(form.quantity) || 1;
+  const schema = locationSchema({ category: form.competition, type: form.awayTeam });
+  const kind = eventKind(`${form.competition} ${form.awayTeam}`);
+  const correctionId = correction ? `${correction.field}-correction` : undefined;
   return (
     <div className="mt-6 grid gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Stand" required value={form.stand} error={errors.stand} onChange={(value) => updateForm('stand', value)} options={['', 'North', 'South', 'East', 'West', 'Not shown on ticket']} />
-        <TextField label="Section" required value={form.section} error={errors.section} onChange={(value) => updateForm('section', value)} placeholder="N2 or Not shown on ticket" />
-        <TextField label="Row" required value={form.row} error={errors.row} onChange={(value) => updateForm('row', value)} placeholder="C or Not shown on ticket" />
-        <TextField label={quantity > 1 ? 'First seat number' : 'Seat number'} required value={form.seatStart} error={errors.seatStart} onChange={(value) => updateForm('seatStart', value)} placeholder="11" />
-        {quantity > 1 && <TextField label="Last seat number" required value={form.seatEnd} error={errors.seatEnd} onChange={(value) => updateForm('seatEnd', value)} placeholder="12" />}
+        {schema.fields.map((field) => field.options ? (
+          <SelectField
+            key={field.key}
+            label={field.label}
+            required
+            value={form[field.key]}
+            error={errors[field.key]}
+            correction={correction?.field === field.key ? correction.message : ''}
+            correctionId={correctionId}
+            onChange={(value) => updateForm(field.key, value)}
+            options={['', ...field.options]}
+          />
+        ) : (
+          <TextField
+            key={field.key}
+            label={field.key === 'seatStart' && quantity > 1 ? 'First seat number' : field.label}
+            required
+            value={form[field.key]}
+            error={errors[field.key]}
+            correction={correction?.field === field.key ? correction.message : ''}
+            correctionId={correctionId}
+            onChange={(value) => updateForm(field.key, value)}
+            placeholder={field.placeholder}
+          />
+        ))}
+        {quantity > 1 && kind !== 'festival' && <TextField label="Last seat number" required value={form.seatEnd} error={errors.seatEnd} onChange={(value) => updateForm('seatEnd', value)} placeholder="12" />}
         <TextField label="Number of tickets" required type="number" min="1" max="8" value={form.quantity} error={errors.quantity} onChange={(value) => updateForm('quantity', value)} placeholder="2" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Seats together" required value={form.together ? 'Yes' : 'No'} onChange={(value) => updateForm('together', value === 'Yes')} options={['Yes', 'No']} />
+        {kind !== 'festival' && <SelectField label="Seats together" required value={form.together ? 'Yes' : 'No'} onChange={(value) => updateForm('together', value === 'Yes')} options={['Yes', 'No']} />}
         <SelectField label="Ticket type" required value={form.format} onChange={(value) => updateForm('format', value)} options={['Mobile transfer', 'Digital ticket', 'Physical ticket']} />
         <TextField label="Original purchase price" type="number" min="0" value={form.originalPrice} onChange={(value) => updateForm('originalPrice', value)} placeholder="Optional SAR amount" />
       </div>
@@ -644,8 +671,13 @@ function VerifyTicketStep({ upload, handleFile, uploadInputRef, setUpload, retry
   );
 }
 
-function PriceStep({ form, updateForm, selectedFixture, pricing, errors }) {
+function PriceStep({ form, updateForm, selectedFixture, pricing, errors, priceInputRef }) {
   const range = selectedFixture?.range;
+  const cap = range?.[1];
+  const price = Number(form.price);
+  const capError = cap && price > cap
+    ? `Your asking price of SAR ${price} exceeds the permitted maximum of SAR ${cap}. Reduce the price to continue.`
+    : '';
   const position = range
     ? Number(form.price) < range[0] ? 'Below range' : Number(form.price) > range[1] ? 'Above range' : 'Fair range'
     : 'Not enough data';
@@ -656,19 +688,23 @@ function PriceStep({ form, updateForm, selectedFixture, pricing, errors }) {
         <span className="flex min-h-16 items-center bg-[#050606] px-4 ring-1 ring-[#F4F3EE]/10 focus-within:ring-2 focus-within:ring-[#68E6A0]">
           <input
             value={form.price}
+            ref={priceInputRef}
             onChange={(event) => updateForm('price', event.target.value)}
             inputMode="numeric"
+            id="seller-price"
+            aria-invalid={Boolean(errors.price || capError)}
+            aria-describedby={errors.price || capError ? 'seller-price-error' : undefined}
             className="w-full bg-transparent font-['Space_Grotesk'] text-4xl font-black text-[#F2B766] outline-none"
             aria-label="Seller ticket price in SAR"
           />
           <span className="font-black text-[#F2B766]">SAR</span>
         </span>
-        <FieldError message={errors.price} />
+        <FieldError id="seller-price-error" message={errors.price || capError} />
       </label>
       {range ? (
         <div className="bg-[#050606] p-4">
           <p className="text-sm font-black text-[#F4F3EE]">Suggested prototype range: SAR {range[0]}–{range[1]}</p>
-          <p className="mt-1 text-xs font-semibold text-[#A4AAA6]">Based on comparable prototype listings for this fixture and section.</p>
+          <p className="mt-1 text-xs font-semibold text-[#A4AAA6]">Based on comparable prototype listings for this event and section.</p>
           <div className="mt-4 grid grid-cols-3 text-center text-xs font-black">
             {['Below range', 'Fair range', 'Above range'].map((item) => (
               <span key={item} className={`py-2 ${position === item ? 'bg-[#68E6A0] text-[#050606]' : 'bg-[#101313] text-[#A4AAA6]'}`}>{item}</span>
@@ -704,12 +740,12 @@ function ReviewStep({ form, upload, pricing, errors, updateForm, setStep, submis
         </div>
       )}
       <div className="grid gap-3 bg-[#050606] p-4 text-sm font-bold">
-        <EditableSummary label="Home team vs away team" value={matchTitle(form)} onEdit={() => setStep(0)} />
-        <EditableSummary label="Competition" value={form.competition || 'Not provided'} onEdit={() => setStep(0)} />
-        <EditableSummary label="Date and kickoff" value={`${form.matchDate} · ${form.kickoff}`} onEdit={() => setStep(0)} />
-        <EditableSummary label="Stadium, city and country" value={`${form.stadium}, ${form.city}, ${form.country}`} onEdit={() => setStep(0)} />
-        <EditableSummary label="Fixture status" value={matchStatus} onEdit={() => setStep(0)} />
-        <EditableSummary label="Seat" value={`${form.stand} Stand · Section ${form.section} · Row ${form.row} · Seat ${seatLabel(form)}`} onEdit={() => setStep(1)} />
+        <EditableSummary label="Event" value={matchTitle(form)} onEdit={() => setStep(0)} />
+        <EditableSummary label="Category or competition" value={form.competition || 'Not provided'} onEdit={() => setStep(0)} />
+        <EditableSummary label="Date and start time" value={`${form.matchDate} · ${form.kickoff}`} onEdit={() => setStep(0)} />
+        <EditableSummary label="Venue, city and country" value={`${form.stadium}, ${form.city}, ${form.country}`} onEdit={() => setStep(0)} />
+        <EditableSummary label="Event status" value={matchStatus} onEdit={() => setStep(0)} />
+        <EditableSummary label="Ticket" value={formatSellLocation(form)} onEdit={() => setStep(1)} />
         <EditableSummary label="Quantity" value={form.quantity} onEdit={() => setStep(1)} />
         <EditableSummary label="Ticket type" value={form.format} onEdit={() => setStep(1)} />
         <EditableSummary label="Uploaded-file status" value={upload.status === 'ready' ? 'File received · Verification pending' : 'Ready for review'} onEdit={() => setStep(2)} />
@@ -719,7 +755,7 @@ function ReviewStep({ form, upload, pricing, errors, updateForm, setStep, submis
         <SummaryLine label="Buyer-facing total" value={`SAR ${pricing.total}`} />
       </div>
       <div className="space-y-3">
-        <CheckField label="I confirm that these match and ticket details are accurate." checked={form.accurate} onChange={(value) => updateForm('accurate', value)} error={errors.accurate} />
+        <CheckField label="I confirm that these event and ticket details are accurate." checked={form.accurate} onChange={(value) => updateForm('accurate', value)} error={errors.accurate} />
         <CheckField label="I confirm that I am authorised to list this ticket." checked={form.authorised} onChange={(value) => updateForm('authorised', value)} error={errors.authorised} />
         <CheckField label="I understand that the listing may require review." checked={form.reviewRequired} onChange={(value) => updateForm('reviewRequired', value)} error={errors.reviewRequired} />
       </div>
@@ -733,14 +769,13 @@ function ListingPreview({ form, selectedFixture, upload, pricing, matchStatus })
       <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">Live preview</p>
       <div className="mt-4 overflow-hidden bg-[#050606]">
         <div className="h-28 bg-[linear-gradient(135deg,#143D36,#101313)] p-4">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#68E6A0]">{form.competition || selectedFixture?.competition || 'Match details'}</p>
-          <p className="mt-2 font-['Space_Grotesk'] text-xl font-black text-[#F4F3EE]">{matchTitle(form) || 'Your match appears here'}</p>
+          <p className="text-xs font-black uppercase tracking-[0.16em] text-[#68E6A0]">{form.competition || selectedFixture?.competition || 'Event details'}</p>
+          <p className="mt-2 font-['Space_Grotesk'] text-xl font-black text-[#F4F3EE]">{matchTitle(form) || 'Your event appears here'}</p>
         </div>
         <div className="p-4">
-          <p className="text-sm font-bold text-[#A4AAA6]">{form.matchDate || 'Match date'} · {form.kickoff || 'Kickoff'} · {form.stadium || 'Stadium'}, {form.city || 'City'}</p>
+          <p className="text-sm font-bold text-[#A4AAA6]">{form.matchDate || 'Event date'} · {form.kickoff || 'Start time'} · {form.stadium || 'Venue'}, {form.city || 'City'}</p>
           <p className="mt-2 text-xs font-black uppercase tracking-[0.14em] text-[#F2B766]">{matchStatus}</p>
-          <p className="mt-3 font-black text-[#F4F3EE]">{form.stand || 'Stand'} · Section {form.section || '--'}</p>
-          <p className="mt-1 text-sm font-bold text-[#A4AAA6]">Row {form.row || '--'} · Seat {seatLabel(form) || '--'}</p>
+          <p className="mt-3 font-black text-[#F4F3EE]">{formatSellLocation(form)}</p>
           <div className="mt-4 flex items-end justify-between">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#A4AAA6]">Buyer total</p>
@@ -755,33 +790,38 @@ function ListingPreview({ form, selectedFixture, upload, pricing, matchStatus })
   );
 }
 
-function TextField({ label, value, onChange, error, required = false, ...props }) {
+function TextField({ label, value, onChange, error, correction, correctionId, required = false, ...props }) {
+  const describedBy = correction ? correctionId : undefined;
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-black text-[#F4F3EE]">{label} {required && <Required />}</span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full bg-[#050606] px-3 text-sm font-bold text-[#F4F3EE] outline-none ring-1 ring-[#F4F3EE]/10 focus:ring-2 focus:ring-[#68E6A0]"
+        aria-describedby={describedBy}
+        className={`min-h-12 w-full bg-[#050606] px-3 text-sm font-bold text-[#F4F3EE] outline-none ring-1 focus:ring-2 focus:ring-[#68E6A0] ${correction ? 'ring-[#F2B766]' : 'ring-[#F4F3EE]/10'}`}
         {...props}
       />
       <FieldError message={error} />
+      {correction && <CorrectionNotice id={correctionId} message={correction} />}
     </label>
   );
 }
 
-function SelectField({ label, value, onChange, options, error, required = false }) {
+function SelectField({ label, value, onChange, options, error, correction, correctionId, required = false }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-black text-[#F4F3EE]">{label} {required && <Required />}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full bg-[#050606] px-3 text-sm font-bold text-[#F4F3EE] outline-none ring-1 ring-[#F4F3EE]/10 focus:ring-2 focus:ring-[#68E6A0]"
+        aria-describedby={correction ? correctionId : undefined}
+        className={`min-h-12 w-full bg-[#050606] px-3 text-sm font-bold text-[#F4F3EE] outline-none ring-1 focus:ring-2 focus:ring-[#68E6A0] ${correction ? 'ring-[#F2B766]' : 'ring-[#F4F3EE]/10'}`}
       >
         {options.map((option) => <option key={option} value={option}>{option || 'Select'}</option>)}
       </select>
       <FieldError message={error} />
+      {correction && <CorrectionNotice id={correctionId} message={correction} />}
     </label>
   );
 }
@@ -819,9 +859,18 @@ function SummaryLine({ label, value }) {
   );
 }
 
-function FieldError({ message }) {
+function FieldError({ id, message }) {
   if (!message) return null;
-  return <p className="mt-2 text-sm font-bold text-[#E87064]">{message}</p>;
+  return <p id={id} className="mt-2 text-sm font-bold text-[#E87064]">{message}</p>;
+}
+
+function CorrectionNotice({ id, message }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-2 border-l-2 border-[#F2B766] pl-3 text-sm font-bold text-[#F4F3EE]">
+      Requested correction: {message}
+    </p>
+  );
 }
 
 function Required() {
@@ -841,7 +890,8 @@ function calculatePricing(rawPrice) {
 
 function matchTitle(form) {
   if (!form.homeTeam && !form.awayTeam) return '';
-  return `${form.homeTeam || 'Home team'} vs ${form.awayTeam || 'Away team'}`;
+  if (!form.awayTeam) return form.homeTeam || '';
+  return `${form.homeTeam || 'Event'} · ${form.awayTeam}`;
 }
 
 function isMatchDetailsComplete(form) {
@@ -863,12 +913,32 @@ function normalize(value) {
   return String(value).trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function seatLabel(form) {
-  if (Number(form.quantity) > 1 && form.seatEnd) return `${form.seatStart}-${form.seatEnd}`;
-  return form.seatStart;
+function persistSubmittedListing(form, pricing, reference) {
+  try {
+    const key = 'greenticket-account-listings-v1';
+    const existing = JSON.parse(window.localStorage.getItem(key) || '[]');
+    const records = Array.isArray(existing) ? existing : [];
+    const nextRecord = {
+      id: reference,
+      prototype: true,
+      status: 'Submitted for review',
+      match: matchTitle(form),
+      date: `${form.matchDate} at ${form.kickoff}`,
+      venue: `${form.stadium}, ${form.city}`,
+      seat: formatSellLocation(form),
+      quantity: form.quantity,
+      askingPrice: pricing.price,
+      proceeds: pricing.sellerReceives,
+      reference,
+      lastUpdated: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    };
+    window.localStorage.setItem(key, JSON.stringify([nextRecord, ...records.filter((record) => record.id !== reference)]));
+  } catch {
+    // Prototype account persistence is best-effort.
+  }
 }
 
-function validateStep(step, form, upload) {
+function validateStep(step, form, upload, selectedFixture) {
   const errors = {};
   if (step === 0) {
     ['homeTeam', 'awayTeam', 'matchDate', 'kickoff', 'stadium', 'city', 'country'].forEach((key) => {
@@ -876,21 +946,26 @@ function validateStep(step, form, upload) {
     });
     const possibleFixture = findPossibleFixture(form);
     if (possibleFixture && !form.fixtureId && form.ignoredFixtureId !== possibleFixture.id) {
-      errors.match = 'Review the possible match before continuing.';
+      errors.match = 'Review the possible event before continuing.';
     }
   }
   if (step === 1) {
-    ['stand', 'section', 'row', 'seatStart'].forEach((key) => {
+    const requiredFields = locationSchema({ category: form.competition, type: form.awayTeam }).fields.map((field) => field.key);
+    requiredFields.forEach((key) => {
       if (!String(form[key]).trim()) errors[key] = 'Required.';
     });
     const quantity = Number(form.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 8) errors.quantity = 'Enter 1 to 8 tickets.';
-    if (quantity > 1 && !String(form.seatEnd).trim()) errors.seatEnd = 'Add the last seat number.';
+    if (eventKind(`${form.competition} ${form.awayTeam}`) !== 'festival' && quantity > 1 && !String(form.seatEnd).trim()) errors.seatEnd = 'Add the last seat number.';
   }
   if (step === 2 && upload.status !== 'ready') errors.upload = 'Upload a valid prototype ticket file before continuing.';
   if (step === 3) {
     const price = Number(form.price);
     if (!Number.isFinite(price) || price <= 0) errors.price = 'Enter a valid SAR price.';
+    const cap = selectedFixture?.range?.[1];
+    if (Number.isFinite(price) && cap && price > cap) {
+      errors.price = `Your asking price of SAR ${price} exceeds the permitted maximum of SAR ${cap}. Reduce the price to continue.`;
+    }
   }
   if (step === 4) {
     if (!form.authorised) errors.authorised = 'Required before submitting.';
@@ -898,4 +973,34 @@ function validateStep(step, form, upload) {
     if (!form.reviewRequired) errors.reviewRequired = 'Required before submitting.';
   }
   return errors;
+}
+
+function readCorrection() {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(correctionKey) || 'null');
+    if (!value?.field || !value?.message) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function prototypeDateToIso(dateLabel) {
+  const [, day, month] = String(dateLabel).match(/(\d{1,2})\s+([A-Za-z]+)/) || [];
+  const monthIndex = {
+    January: '01',
+    February: '02',
+    March: '03',
+    April: '04',
+    May: '05',
+    June: '06',
+    July: '07',
+    August: '08',
+    September: '09',
+    October: '10',
+    November: '11',
+    December: '12',
+  }[month];
+  if (!day || !monthIndex) return '';
+  return `2026-${monthIndex}-${String(day).padStart(2, '0')}`;
 }

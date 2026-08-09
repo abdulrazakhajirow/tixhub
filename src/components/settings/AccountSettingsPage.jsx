@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import GlobalHeader from '../common/GlobalHeader';
 import {
+  ArrowLeft,
   User,
   CreditCard,
   Bell,
@@ -15,10 +16,18 @@ import {
 } from 'lucide-react';
 
 export default function AccountSettingsPage({
+  user,
   onNavigateToMarketplace,
   onNavigateToEvents,
   onNavigateToSell,
-  onNavigateToAuth
+  onNavigateToAuth,
+  onNavigateToStubs,
+  onNavigateToProfile,
+  onNavigateToDashboard,
+  onNavigateToReview,
+  onLogout,
+  onSearchSubmit,
+  onNavigateBack,
 }) {
   const [emailNotify, setEmailNotify] = useState(true);
   const [smsNotify, setSmsNotify] = useState(true);
@@ -31,8 +40,8 @@ export default function AccountSettingsPage({
   ]);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [name, setName] = useState('Alex Rivera');
-  const [email, setEmail] = useState('alex.rivera@example.sa');
+  const [name, setName] = useState(user?.name || 'Noura Almasri');
+  const [email, setEmail] = useState(user?.email || 'noura.almasri@example.sa');
   const [phone, setPhone] = useState('+966 50 123 4567');
 
   return (
@@ -40,15 +49,30 @@ export default function AccountSettingsPage({
 
       {/* ── TOP NAVIGATION BAR ── */}
       <GlobalHeader
-        activeTab="marketplace"
+        activeTab="account"
+        user={user}
         onNavigateToMarketplace={onNavigateToMarketplace}
         onNavigateToEvents={onNavigateToEvents}
         onNavigateToSell={onNavigateToSell}
         onNavigateToAuth={onNavigateToAuth}
+        onNavigateToStubs={onNavigateToStubs}
+        onNavigateToProfile={onNavigateToProfile}
+        onNavigateToDashboard={onNavigateToDashboard}
+        onNavigateToSettings={() => {}}
+        onNavigateToReview={onNavigateToReview}
+        onLogout={onLogout}
+        onSearchSubmit={onSearchSubmit}
       />
 
       {/* ── MAIN CONTENT (SINGLE COLUMN) ── */}
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <button
+          onClick={() => onNavigateBack?.('dashboard')}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-800 px-3 text-xs font-bold text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1FCB8C]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </button>
 
         {/* Page Header */}
         <div>
@@ -86,7 +110,7 @@ export default function AccountSettingsPage({
             <div className="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-md flex-shrink-0">
               <img
                 src="/PHOTO-2026-07-26-01-35-47.jpg"
-                alt="Alex Rivera"
+                alt={name}
                 className="w-full h-full object-cover"
               />
             </div>

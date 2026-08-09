@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import GlobalHeader from '../common/GlobalHeader';
 import {
+  ArrowLeft,
   CheckCircle,
   Star,
   ExternalLink,
@@ -9,10 +10,18 @@ import {
 } from 'lucide-react';
 
 export default function ReviewPage({
+  user,
   onNavigateToMarketplace,
   onNavigateToEvents,
   onNavigateToSell,
-  onNavigateToAuth
+  onNavigateToAuth,
+  onNavigateToStubs,
+  onNavigateToProfile,
+  onNavigateToDashboard,
+  onNavigateToSettings,
+  onLogout,
+  onSearchSubmit,
+  onNavigateBack,
 }) {
   const [rating, setRating] = useState(4);
   const [hoverRating, setHoverRating] = useState(0);
@@ -43,15 +52,30 @@ export default function ReviewPage({
     <div className="min-h-screen bg-[#0B1120] text-slate-100 font-sans flex flex-col justify-between selection:bg-[#10B981] selection:text-[#060e20]">
       {/* ── TOP NAVBAR ── */}
       <GlobalHeader
-        activeTab="stubs"
+        activeTab="account"
+        user={user}
         onNavigateToMarketplace={onNavigateToMarketplace}
         onNavigateToEvents={onNavigateToEvents}
         onNavigateToSell={onNavigateToSell}
         onNavigateToAuth={onNavigateToAuth}
+        onNavigateToStubs={onNavigateToStubs}
+        onNavigateToProfile={onNavigateToProfile}
+        onNavigateToDashboard={onNavigateToDashboard}
+        onNavigateToSettings={onNavigateToSettings}
+        onNavigateToReview={() => {}}
+        onLogout={onLogout}
+        onSearchSubmit={onSearchSubmit}
       />
 
       {/* ── MAIN CONTAINER ── */}
       <main className="flex-1 w-full max-w-xl mx-auto px-4 py-8 sm:py-12 flex flex-col justify-center">
+        <button
+          onClick={() => onNavigateBack?.('stubs')}
+          className="mb-4 inline-flex min-h-10 w-fit items-center gap-2 rounded-xl border border-slate-800 px-3 text-xs font-bold text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </button>
 
         {/* Card Container */}
         <div className="bg-[#0F172A]/90 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-6">
@@ -74,7 +98,7 @@ export default function ReviewPage({
             </p>
           </div>
 
-          {/* 3. Seller Profile Card Box */}
+          {/* 3. Marketplace profile card */}
           <div className="bg-[#131E36]/90 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="w-11 h-11 rounded-full overflow-hidden border border-slate-700 flex-shrink-0 shadow-md">
@@ -85,7 +109,7 @@ export default function ReviewPage({
                 />
               </div>
               <div>
-                <h4 className="font-bold text-white text-sm sm:text-base">Alex Rivera</h4>
+                <h4 className="font-bold text-white text-sm sm:text-base">Noura Almasri</h4>
                 <div className="flex items-center gap-2 text-xs mt-0.5">
                   <span className="font-bold text-[#F2A623] flex items-center gap-1 font-mono">
                     4.8 <Star className="w-3 h-3 fill-[#F2A623] text-[#F2A623] inline" />
@@ -97,7 +121,7 @@ export default function ReviewPage({
             </div>
 
             <button className="text-[#10B981] hover:text-[#4edea3] text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0">
-              <span>View Seller Profile</span>
+              <span>View profile</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -198,7 +222,7 @@ export default function ReviewPage({
                 type="submit"
                 className="w-full bg-[#10B981] hover:bg-[#059669] text-[#060e20] font-extrabold py-4 rounded-2xl shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all flex items-center justify-center gap-2 text-sm cursor-pointer active:scale-[0.98]"
               >
-                <span>Submit review & update seller score</span>
+                <span>Submit review</span>
                 <Send className="w-4 h-4" />
               </button>
             </form>
@@ -207,7 +231,7 @@ export default function ReviewPage({
           {/* 8. Subtext Footer */}
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 pt-1">
             <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-            <span>Your feedback directly impacts the seller's Trust Badge status</span>
+            <span>Your feedback helps maintain marketplace trust in this prototype</span>
           </div>
         </div>
       </main>

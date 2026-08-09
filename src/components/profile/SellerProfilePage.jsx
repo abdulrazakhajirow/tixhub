@@ -2,23 +2,32 @@ import React from 'react';
 import GlobalHeader from '../common/GlobalHeader';
 import BrandLogo from '../auth/BrandLogo';
 import {
+  ArrowLeft,
   Check,
   Star,
   Share2,
-  MessageSquare,
   Calendar,
   MapPin,
   Ticket,
-  ChevronDown
+  ChevronDown,
 } from 'lucide-react';
 
 export default function SellerProfilePage({
+  user,
   onNavigateToMarketplace,
   onNavigateToEvents,
   onNavigateToSell,
   onNavigateToAuth,
-  onNavigateToDetail
+  onNavigateToDetail,
+  onNavigateToStubs,
+  onNavigateToDashboard,
+  onNavigateToSettings,
+  onNavigateToReview,
+  onLogout,
+  onSearchSubmit,
+  onNavigateBack,
 }) {
+  const profileName = user?.name || 'Noura Almasri';
   const reviews = [
     {
       id: 1,
@@ -86,24 +95,39 @@ export default function SellerProfilePage({
     <div className="min-h-screen bg-[#0B1120] text-slate-100 font-sans flex flex-col justify-between selection:bg-[#10B981] selection:text-[#060e20]">
       {/* ── TOP NAVIGATION BAR ── */}
       <GlobalHeader
-        activeTab="marketplace"
+        activeTab="account"
+        user={user}
         onNavigateToMarketplace={onNavigateToMarketplace}
         onNavigateToEvents={onNavigateToEvents}
         onNavigateToSell={onNavigateToSell}
         onNavigateToAuth={onNavigateToAuth}
+        onNavigateToStubs={onNavigateToStubs}
+        onNavigateToDashboard={onNavigateToDashboard}
+        onNavigateToSettings={onNavigateToSettings}
+        onNavigateToProfile={() => {}}
+        onNavigateToReview={onNavigateToReview}
+        onLogout={onLogout}
+        onSearchSubmit={onSearchSubmit}
       />
 
       {/* ── MAIN CONTENT ── */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+        <button
+          onClick={() => onNavigateBack?.('dashboard')}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-800 px-3 text-xs font-bold text-slate-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1FCB8C]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </button>
 
-        {/* ── 1. SELLER HERO BANNER ── */}
+        {/* ── 1. PROFILE HERO BANNER ── */}
         <div className="bg-[#0E172F]/90 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl relative flex flex-col md:flex-row items-center justify-between gap-6 backdrop-blur-xl">
           <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
             {/* Avatar with Double Green Ring & Verification Checkmark */}
             <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-[#34D399]/40 p-1 flex-shrink-0 shadow-xl">
               <img
                 src="/PHOTO-2026-07-26-01-35-47.jpg"
-                alt="Alex Rivera"
+                alt={profileName}
                 className="w-full h-full object-cover rounded-full"
               />
               <div className="absolute bottom-0 right-0 bg-[#34D399] text-[#0B1120] rounded-full p-1 border-2 border-[#0E172F] shadow-md">
@@ -114,7 +138,7 @@ export default function SellerProfilePage({
             {/* Seller Name & Metadata Badges */}
             <div className="space-y-2">
               <h1 className="font-['Space_Grotesk'] text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-                Alex Rivera
+                {profileName}
               </h1>
               <div className="flex items-center justify-center sm:justify-start gap-2.5 text-xs text-slate-400 flex-wrap">
                 <div className="flex items-center gap-1 font-bold text-[#F2A623]">
@@ -128,7 +152,7 @@ export default function SellerProfilePage({
                 <span>•</span>
                 <span className="flex items-center gap-1">
                   <Ticket className="w-3.5 h-3.5 text-slate-400" />
-                  <span>128 Completed Sales</span>
+                  <span>128 completed marketplace orders</span>
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
@@ -146,8 +170,8 @@ export default function SellerProfilePage({
               <span>Share Profile</span>
             </button>
             <button className="flex-1 sm:flex-initial bg-[#34D399] hover:bg-[#10B981] text-slate-950 font-extrabold text-xs px-6 py-3 rounded-xl shadow-lg shadow-[#34D399]/25 transition-all cursor-pointer flex items-center justify-center gap-2">
-              <MessageSquare className="w-4 h-4 fill-slate-950" />
-              <span>Message Seller</span>
+              <Check className="w-4 h-4" />
+              <span>My Profile</span>
             </button>
           </div>
         </div>
@@ -196,10 +220,10 @@ export default function SellerProfilePage({
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Other listings from this seller (7 Cols) */}
+          {/* RIGHT COLUMN: Marketplace activity (7 Cols) */}
           <div className="lg:col-span-7 space-y-4">
             <h3 className="font-['Space_Grotesk'] text-lg font-bold text-white">
-              Other listings from this seller
+              My marketplace activity
             </h3>
 
             {/* 4 Listings Grid */}

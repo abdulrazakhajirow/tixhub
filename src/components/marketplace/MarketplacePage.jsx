@@ -1,116 +1,29 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  Bell,
   ChevronDown,
   MapPin,
-  Menu,
   RotateCcw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Ticket,
   TrendingUp,
-  User,
   X
 } from 'lucide-react';
+import { prototypeEvents } from '../../data/events';
+import GlobalHeader from '../common/GlobalHeader';
 
-const fixtures = [
-  {
-    id: 'RF-JW-1024',
-    competition: 'Prototype Saudi Matchday',
-    home: 'Riyadh Falcons',
-    away: 'Jeddah Waves',
-    dateBlock: '24 OCT',
-    date: 'Saturday, 24 October',
-    kickoff: '20:30',
-    stadium: 'Kingdom Arena',
-    city: 'Riyadh',
-    price: 505,
-    listings: 126,
-    demand: 'High',
-    stand: 'North',
-    palette: 'from-[#143D36] via-[#1c7458] to-[#101313]',
-    symbol: 'RF'
-  },
-  {
-    id: 'DL-ES-1101',
-    competition: 'Prototype Cup Night',
-    home: 'Desert Lions',
-    away: 'Eastern Stars',
-    dateBlock: '01 NOV',
-    date: 'Friday, 1 November',
-    kickoff: '21:00',
-    stadium: 'Prince Abdullah Al Faisal Stadium',
-    city: 'Jeddah',
-    price: 390,
-    listings: 74,
-    demand: 'Rising',
-    stand: 'East',
-    palette: 'from-[#3d2414] via-[#9d642c] to-[#101313]',
-    symbol: 'DL'
-  },
-  {
-    id: 'CU-RSA-1107',
-    competition: 'Prototype Derby',
-    home: 'Capital United',
-    away: 'Red Sea Athletic',
-    dateBlock: '07 NOV',
-    date: 'Thursday, 7 November',
-    kickoff: '19:45',
-    stadium: 'Al-Awwal Park',
-    city: 'Riyadh',
-    price: 505,
-    listings: 96,
-    demand: 'Limited',
-    stand: 'West',
-    palette: 'from-[#10193d] via-[#275f8f] to-[#4d1822]',
-    symbol: 'CU'
-  },
-  {
-    id: 'NK-CFC-1115',
-    competition: 'Prototype League Fixture',
-    home: 'Najd Knights',
-    away: 'Coastal FC',
-    dateBlock: '15 NOV',
-    date: 'Friday, 15 November',
-    kickoff: '20:15',
-    stadium: 'Mrsool Park',
-    city: 'Riyadh',
-    price: 280,
-    listings: 58,
-    demand: 'Medium',
-    stand: 'South',
-    palette: 'from-[#1f2f23] via-[#58724d] to-[#111313]',
-    symbol: 'NK'
-  },
-  {
-    id: 'KC-OU-1122',
-    competition: 'Prototype Matchday',
-    home: 'Kingdom Club',
-    away: 'Oasis United',
-    dateBlock: '22 NOV',
-    date: 'Friday, 22 November',
-    kickoff: '18:50',
-    stadium: 'King Abdullah Sports City',
-    city: 'Jeddah',
-    price: 335,
-    listings: 81,
-    demand: 'High',
-    stand: 'North',
-    palette: 'from-[#143D36] via-[#607141] to-[#101313]',
-    symbol: 'KC'
-  }
-];
+const events = prototypeEvents;
 
 const defaultFilters = {
-  competition: 'All',
+  category: 'All',
   city: 'All',
   date: 'This Month',
   price: 'Any',
   quantity: '2',
-  stand: 'All',
+  area: 'All',
   verifiedOnly: true
 };
 
@@ -119,18 +32,45 @@ const dateControls = ['Today', 'This Week', 'This Month', 'Choose Date'];
 
 export default function MarketplacePage({
   user = { name: 'Alex Rivera', isLoggedIn: true },
-  onNavigateToLanding,
   onNavigateToMarketplace,
   onNavigateToSell,
   onNavigateToStubs,
   onNavigateToAuth,
+  onNavigateToDashboard,
+  onNavigateToProfile,
+  onNavigateToSettings,
+  onNavigateToReview,
+  onNavigateToSupport,
+  onNavigateToCategories,
+  onLogout,
+  onSearchSubmit,
   onNavigateToDetail
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => readQueryFromUrl());
   const [filters, setFilters] = useState(defaultFilters);
   const [sort, setSort] = useState('Soonest');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [status, setStatus] = useState('ready');
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const syncQuery = () => {
+      setQuery(readQueryFromUrl());
+      setStatus('ready');
+    };
+    window.addEventListener('popstate', syncQuery);
+    return () => window.removeEventListener('popstate', syncQuery);
+  }, []);
+
+  const submitSearch = (nextQuery = query) => {
+    const trimmed = String(nextQuery).trim();
+    const nextPath = trimmed ? `/events?q=${encodeURIComponent(trimmed)}` : '/events';
+    if (`${window.location.pathname}${window.location.search}` !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setQuery(trimmed);
+    setStatus('ready');
+  };
 
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([key, value]) => {
@@ -139,72 +79,96 @@ export default function MarketplacePage({
     }).length;
   }, [filters]);
 
-  const filteredFixtures = useMemo(() => {
+  const filteredEvents = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    let result = fixtures.filter((fixture) => {
-      const searchable = `${fixture.home} ${fixture.away} ${fixture.stadium} ${fixture.city} ${fixture.competition}`.toLowerCase();
+    let result = events.filter((event) => {
+      const searchable = `${event.title} ${event.type} ${event.venueName} ${event.city} ${event.category}`.toLowerCase();
       const matchesQuery = !normalizedQuery || searchable.includes(normalizedQuery);
-      const matchesCity = filters.city === 'All' || fixture.city === filters.city;
-      const matchesCompetition = filters.competition === 'All' || fixture.competition === filters.competition;
-      const matchesStand = filters.stand === 'All' || fixture.stand === filters.stand;
-      const matchesPrice = filters.price === 'Any' || fixture.price <= Number(filters.price);
-      return matchesQuery && matchesCity && matchesCompetition && matchesStand && matchesPrice;
+      const matchesCity = filters.city === 'All' || event.city === filters.city;
+      const matchesCategory = filters.category === 'All' || event.category === filters.category;
+      const matchesArea = filters.area === 'All' || event.area === filters.area;
+      const matchesPrice = filters.price === 'Any' || event.price <= Number(filters.price);
+      return matchesQuery && matchesCity && matchesCategory && matchesArea && matchesPrice;
     });
 
     result = [...result].sort((a, b) => {
       if (sort === 'Lowest Price') return a.price - b.price;
       if (sort === 'Most Listings') return b.listings - a.listings;
       if (sort === 'Highest Demand') return demandRank(b.demand) - demandRank(a.demand);
-      return fixtures.indexOf(a) - fixtures.indexOf(b);
+      return events.indexOf(a) - events.indexOf(b);
     });
 
     return result;
   }, [filters, query, sort]);
 
-  const hasQueryNoResult = query.trim().length > 0 && filteredFixtures.length === 0;
+  const hasQueryNoResult = query.trim().length > 0 && filteredEvents.length === 0;
 
-  const viewFixture = (fixture) => {
+  const viewEvent = (event) => {
     if (!onNavigateToDetail) return;
     onNavigateToDetail({
-      id: fixture.id,
-      title: `${fixture.home} vs ${fixture.away}`,
-      eventTitle: `${fixture.home} vs ${fixture.away}`,
-      date: `${fixture.date} • ${fixture.kickoff}`,
-      venue: `${fixture.stadium}, ${fixture.city}`,
-      price: fixture.price,
-      priceFormatted: `${fixture.price.toLocaleString()} SAR`,
-      section: `${fixture.stand} Stand`,
-      seat: 'Section 112, Row G, Seat 18',
-      image: '/homepage/stadium-hero.jpg'
+      id: event.id,
+      title: event.title,
+      eventTitle: event.title,
+      date: `${event.date} • ${event.kickoff}`,
+      venue: `${event.venueName}, ${event.city}`,
+      price: event.price,
+      priceFormatted: `${event.price.toLocaleString()} SAR`,
+      section: event.area,
+      seat: event.category === 'Festivals' ? 'General admission entry' : 'Section A2, Row G, Seats 18-19',
+      image: '/homepage/stadium-hero.jpg',
+      category: event.category,
     });
   };
 
   return (
     <div className="min-h-screen bg-[#050606] text-[#F4F3EE] selection:bg-[#68E6A0] selection:text-[#050606]">
-      <AppHeader
+      <GlobalHeader
+        activeTab="marketplace"
         user={user}
-        onNavigateToLanding={onNavigateToLanding}
         onNavigateToMarketplace={onNavigateToMarketplace}
+        onNavigateToEvents={onNavigateToMarketplace}
+        onNavigateToCategories={onNavigateToCategories}
         onNavigateToSell={onNavigateToSell}
         onNavigateToStubs={onNavigateToStubs}
         onNavigateToAuth={onNavigateToAuth}
+        onNavigateToDashboard={onNavigateToDashboard}
+        onNavigateToProfile={onNavigateToProfile}
+        onNavigateToSettings={onNavigateToSettings}
+        onNavigateToReview={onNavigateToReview}
+        onNavigateToSupport={onNavigateToSupport}
+        onSearchSubmit={onSearchSubmit}
+        onLogout={onLogout}
       />
 
-      <main className="mx-auto w-full max-w-[1440px] px-5 pb-20 pt-28 sm:px-8 lg:px-12">
-        <section className="grid gap-8 border-b border-[#F4F3EE]/10 pb-10 lg:grid-cols-[1fr_420px] lg:items-end">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Saudi Football Marketplace</p>
-            <h1 className="mt-4 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight sm:text-7xl">
-              FIND YOUR<br />NEXT MATCH.
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg font-semibold leading-8 text-[#A4AAA6]">
-              Compare verified football ticket listings by fixture, seat and price.
-            </p>
+      <main className="mx-auto w-full max-w-[1440px] px-5 pb-24 pt-8 sm:px-8 lg:px-12 md:pb-20">
+        <section className="relative min-h-[280px] overflow-hidden border-b border-[#F4F3EE]/10 bg-[#101313] sm:min-h-[320px] lg:min-h-[360px]">
+          <picture aria-hidden="true">
+            <source media="(max-width: 640px)" srcSet="/photography/marketplace-mobile.webp" />
+            <img
+              src="/photography/marketplace-desktop.webp"
+              alt=""
+              width="1800"
+              height="640"
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+          </picture>
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,6,6,0.96)_0%,rgba(5,6,6,0.82)_42%,rgba(5,6,6,0.38)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,61,54,0.18),rgba(5,6,6,0.58))]" />
+          <div className="relative z-10 grid min-h-[280px] gap-8 p-5 sm:min-h-[320px] sm:p-8 lg:min-h-[360px] lg:grid-cols-[1fr_420px] lg:items-end lg:p-10">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Saudi Live Event Marketplace</p>
+              <h1 className="mt-4 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight sm:text-7xl">
+                FIND YOUR<br />NEXT LIVE EVENT.
+              </h1>
+              <p className="mt-5 max-w-2xl text-lg font-semibold leading-8 text-[#F4F3EE]/86">
+                Compare verified tickets for sports, concerts, festivals, theatre, comedy and more.
+              </p>
+            </div>
+            <MatchSearch query={query} setQuery={setQuery} setStatus={setStatus} onSubmitSearch={submitSearch} inputRef={searchInputRef} />
           </div>
-          <MatchSearch query={query} setQuery={setQuery} setStatus={setStatus} />
         </section>
 
-        <section className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <section id="categories" className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             {dateControls.map((date) => (
               <button
@@ -231,7 +195,7 @@ export default function MarketplacePage({
         </section>
 
         <section className="mt-10">
-          <FeaturedFixture fixture={fixtures[0]} onViewSeats={viewFixture} />
+          <FeaturedFixture event={events[0]} onViewTickets={viewEvent} />
         </section>
 
         <section className="mt-10 grid gap-8 lg:grid-cols-[280px_1fr]">
@@ -241,12 +205,12 @@ export default function MarketplacePage({
             </div>
           </aside>
 
-          <section>
+          <section className="min-w-0">
             <div className="mb-4 flex flex-col gap-4 border-b border-[#F4F3EE]/10 pb-4 md:flex-row md:items-center md:justify-between">
               <div>
-                <p className="text-sm font-black text-[#F4F3EE]">{filteredFixtures.length} verified fixtures</p>
+                <p className="text-sm font-black text-[#F4F3EE]">{filteredEvents.length} verified events</p>
                 <p className="mt-1 text-sm font-semibold text-[#A4AAA6]">
-                  {activeFilterCount > 0 ? `${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}` : 'Browsing all Saudi prototype fixtures'}
+                  {activeFilterCount > 0 ? `${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}` : 'Browsing all Saudi prototype events'}
                 </p>
               </div>
               <label className="flex items-center gap-3 text-sm font-black text-[#A4AAA6]">
@@ -263,21 +227,22 @@ export default function MarketplacePage({
 
             {status === 'loading' && <LoadingSkeleton />}
             {status === 'error' && <ErrorState onRetry={() => setStatus('ready')} />}
-            {status === 'ready' && filteredFixtures.length === 0 && (
+            {status === 'ready' && filteredEvents.length === 0 && (
               <EmptyState
-                title={hasQueryNoResult ? 'No matches found for that search.' : 'No matches found.'}
-                text={hasQueryNoResult ? 'Try another team, stadium or city.' : 'Reset filters to return to all available prototype fixtures.'}
+                title={hasQueryNoResult ? 'No events found for that search.' : 'No events found.'}
+                text={hasQueryNoResult ? 'Try another artist, team, venue or city.' : 'Reset filters to return to all available prototype events.'}
                 actionLabel="Reset search"
                 onAction={() => {
                   setQuery('');
                   setFilters(defaultFilters);
+                  submitSearch('');
                 }}
               />
             )}
-            {status === 'ready' && filteredFixtures.length > 0 && (
+            {status === 'ready' && filteredEvents.length > 0 && (
               <div className="space-y-3">
-                {filteredFixtures.map((fixture) => (
-                  <FixtureRow key={fixture.id} fixture={fixture} onViewSeats={viewFixture} />
+                {filteredEvents.map((event) => (
+                  <FixtureRow key={event.id} fixture={event} onViewSeats={viewEvent} />
                 ))}
               </div>
             )}
@@ -296,97 +261,56 @@ export default function MarketplacePage({
   );
 }
 
-function AppHeader({ user, onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onNavigateToStubs, onNavigateToAuth }) {
-  return (
-    <header className="fixed left-0 right-0 top-0 z-50 border-b border-[#F4F3EE]/10 bg-[#050606]/92 px-5 py-4 backdrop-blur-xl sm:px-8 lg:px-12">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-5">
-        <button onClick={onNavigateToLanding} className="flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]" aria-label="Green Ticket Hub homepage">
-          <span className="flex h-9 w-9 items-center justify-center border border-[#F4F3EE]/14 bg-[#101313]">
-            <Ticket className="h-4 w-4 text-[#68E6A0]" />
-          </span>
-          <span className="font-['Space_Grotesk'] text-sm font-black uppercase tracking-[0.18em] text-[#F4F3EE]">Green Ticket Hub</span>
-        </button>
-        <nav className="hidden items-center gap-8 text-sm font-black text-[#A4AAA6] md:flex">
-          <button onClick={onNavigateToMarketplace} className="text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Matches</button>
-          <button onClick={onNavigateToSell} className="hover:text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Sell</button>
-          <button onClick={onNavigateToStubs} className="hover:text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">My Tickets</button>
-        </nav>
-        <div className="flex items-center gap-2">
-          <button className="flex h-10 w-10 items-center justify-center border border-[#F4F3EE]/12 text-[#A4AAA6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]" aria-label="Open search">
-            <Search className="h-4 w-4" />
-          </button>
-          {user?.isLoggedIn && (
-            <button className="hidden h-10 w-10 items-center justify-center border border-[#F4F3EE]/12 text-[#A4AAA6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] sm:flex" aria-label="Notifications">
-              <Bell className="h-4 w-4" />
-            </button>
-          )}
-          <button
-            onClick={user?.isLoggedIn ? undefined : onNavigateToAuth}
-            className="flex h-10 items-center gap-2 border border-[#F4F3EE]/12 px-3 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
-          >
-            <User className="h-4 w-4" />
-            <span className="hidden sm:inline">{user?.isLoggedIn ? user.name.split(' ')[0] : 'Sign in'}</span>
-          </button>
-          <button className="flex h-10 w-10 items-center justify-center border border-[#F4F3EE]/12 text-[#A4AAA6] md:hidden" aria-label="Open menu">
-            <Menu className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-function MatchSearch({ query, setQuery, setStatus }) {
+function MatchSearch({ query, setQuery, setStatus, onSubmitSearch, inputRef }) {
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        setStatus('ready');
+        onSubmitSearch(query);
       }}
       className="relative"
     >
-      <label htmlFor="match-search" className="sr-only">Search team, stadium or city</label>
+      <label htmlFor="match-search" className="sr-only">Search event, venue or city</label>
       <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#68E6A0]" />
       <input
         id="match-search"
+        ref={inputRef}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
           setStatus('ready');
         }}
-        placeholder="Search team, stadium or city"
+        placeholder="Search event, venue or city"
         className="h-16 w-full border border-[#F4F3EE]/12 bg-[#101313] pl-12 pr-4 text-base font-bold text-[#F4F3EE] placeholder:text-[#A4AAA6] focus:outline-none focus:ring-2 focus:ring-[#68E6A0]"
       />
     </form>
   );
 }
 
-function FeaturedFixture({ fixture, onViewSeats }) {
+function FeaturedFixture({ event, onViewTickets }) {
   return (
     <article className="relative overflow-hidden border border-[#F4F3EE]/12 bg-[#101313]">
-      <FixtureArtwork fixture={fixture} className="absolute inset-0" />
+      <FixtureArtwork fixture={event} className="absolute inset-0" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#050606] via-[#050606]/72 to-[#050606]/12" />
       <div className="relative grid min-h-[460px] gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_360px] lg:p-10">
         <div className="flex flex-col justify-end">
-          <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">{fixture.competition}</p>
+          <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">{event.category} · {event.type}</p>
           <h2 className="mt-5 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] sm:text-7xl">
-            {fixture.home}
-            <span className="block text-[#A4AAA6]">vs</span>
-            {fixture.away}
+            {event.title}
           </h2>
           <div className="mt-8 grid gap-3 text-base font-bold text-[#F4F3EE]/84 sm:grid-cols-2">
-            <span>{fixture.date}</span>
-            <span>{fixture.kickoff}</span>
-            <span>{fixture.stadium}, {fixture.city}</span>
-            <span><PriceDisplay price={fixture.price} /></span>
+            <span>{event.date}</span>
+            <span>{event.kickoff}</span>
+            <span>{event.venueName}, {event.city}</span>
+            <span><PriceDisplay price={event.price} /></span>
           </div>
         </div>
         <div className="flex flex-col justify-end gap-4 border-t border-[#F4F3EE]/12 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <VerifiedBadge />
-          <DemandIndicator demand={fixture.demand} />
-          <p className="text-3xl font-black text-[#F4F3EE]">{fixture.listings} <span className="block text-sm uppercase tracking-[0.18em] text-[#A4AAA6]">verified listings</span></p>
-          <button onClick={() => onViewSeats(fixture)} className="inline-flex items-center justify-center gap-2 bg-[#68E6A0] px-5 py-4 text-sm font-black text-[#050606] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F3EE]">
-            View Seats
+          <DemandIndicator demand={event.demand} />
+          <p className="text-3xl font-black text-[#F4F3EE]">{event.listings} <span className="block text-sm uppercase tracking-[0.18em] text-[#A4AAA6]">verified listings</span></p>
+          <button onClick={() => onViewTickets(event)} className="inline-flex items-center justify-center gap-2 bg-[#68E6A0] px-5 py-4 text-sm font-black text-[#050606] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F3EE]">
+            View Tickets
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -403,12 +327,12 @@ function MatchFilters({ filters, setFilters, activeFilterCount }) {
         <span className="text-xs font-black text-[#A4AAA6]">{activeFilterCount} active</span>
       </div>
       <div className="space-y-4">
-        <FilterSelect label="Competition" value={filters.competition} options={['All', ...new Set(fixtures.map((item) => item.competition))]} onChange={(value) => setFilters((current) => ({ ...current, competition: value }))} />
-        <FilterSelect label="City" value={filters.city} options={['All', 'Riyadh', 'Jeddah']} onChange={(value) => setFilters((current) => ({ ...current, city: value }))} />
+        <FilterSelect label="Category" value={filters.category} options={['All', ...new Set(events.map((item) => item.category))]} onChange={(value) => setFilters((current) => ({ ...current, category: value }))} />
+        <FilterSelect label="City" value={filters.city} options={['All', ...new Set(events.map((item) => item.city))]} onChange={(value) => setFilters((current) => ({ ...current, city: value }))} />
         <FilterSelect label="Date" value={filters.date} options={dateControls} onChange={(value) => setFilters((current) => ({ ...current, date: value }))} />
         <FilterSelect label="Price range" value={filters.price} options={['Any', '300', '400', '550']} onChange={(value) => setFilters((current) => ({ ...current, price: value }))} />
         <FilterSelect label="Ticket quantity" value={filters.quantity} options={['1', '2', '3', '4']} onChange={(value) => setFilters((current) => ({ ...current, quantity: value }))} />
-        <FilterSelect label="Stand" value={filters.stand} options={['All', 'North', 'East', 'West', 'South']} onChange={(value) => setFilters((current) => ({ ...current, stand: value }))} />
+        <FilterSelect label="Area" value={filters.area} options={['All', ...new Set(events.map((item) => item.area))]} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
         <label className="flex items-center justify-between border border-[#F4F3EE]/10 bg-[#050606] px-3 py-3 text-sm font-black text-[#F4F3EE]">
           Verified listings
           <input
@@ -455,11 +379,11 @@ function FixtureRow({ fixture, onViewSeats }) {
           <p className="text-xs font-black text-[#A4AAA6]">{fixture.dateBlock.split(' ')[1]}</p>
         </div>
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">{fixture.competition}</p>
-          <h3 className="mt-2 font-['Space_Grotesk'] text-2xl font-black text-[#F4F3EE]">{fixture.home} vs {fixture.away}</h3>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">{fixture.category} · {fixture.type}</p>
+          <h3 className="mt-2 font-['Space_Grotesk'] text-2xl font-black text-[#F4F3EE]">{fixture.title}</h3>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-[#A4AAA6]">
             <span>{fixture.kickoff}</span>
-            <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{fixture.stadium}, {fixture.city}</span>
+            <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{fixture.venueName}, {fixture.city}</span>
           </p>
         </div>
         <PriceDisplay price={fixture.price} />
@@ -470,7 +394,7 @@ function FixtureRow({ fixture, onViewSeats }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
           <DemandIndicator demand={fixture.demand} />
           <button onClick={() => onViewSeats(fixture)} className="inline-flex items-center justify-center gap-2 border border-[#F4F3EE]/14 px-4 py-3 text-sm font-black text-[#F4F3EE] hover:border-[#68E6A0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">
-            View Seats
+            View Tickets
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -480,9 +404,17 @@ function FixtureRow({ fixture, onViewSeats }) {
 }
 
 function FixtureArtwork({ fixture, className = '' }) {
+  const imagePosition = categoryImagePosition(fixture.category);
   return (
     <div className={`overflow-hidden ${className}`} aria-hidden="true">
-      <div className={`absolute inset-0 bg-gradient-to-br ${fixture.palette}`} />
+      <img
+        src="/event-imagery/category-panels.png"
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 h-full w-full object-cover opacity-80"
+        style={{ objectPosition: imagePosition }}
+      />
+      <div className={`absolute inset-0 bg-gradient-to-br ${fixture.palette} opacity-55`} />
       <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(90deg,rgba(244,243,238,.16)_1px,transparent_1px),linear-gradient(rgba(244,243,238,.10)_1px,transparent_1px)] [background-size:64px_64px]" />
       <div className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F4F3EE]/18" />
       <div className="absolute inset-x-0 top-0 h-24 bg-[radial-gradient(circle_at_50%_0%,rgba(244,243,238,0.42),transparent_48%)]" />
@@ -523,7 +455,7 @@ function VerifiedBadge() {
 
 function LoadingSkeleton() {
   return (
-    <div className="space-y-3" aria-label="Loading matches">
+    <div className="space-y-3" aria-label="Loading events">
       {[0, 1, 2].map((item) => (
         <div key={item} className="h-28 animate-pulse border border-[#F4F3EE]/10 bg-[#101313]">
           <div className="h-full w-2/3 bg-[#F4F3EE]/5" />
@@ -550,8 +482,8 @@ function ErrorState({ onRetry }) {
   return (
     <div className="border border-[#E87064]/40 bg-[#101313] px-6 py-12">
       <AlertTriangle className="h-8 w-8 text-[#E87064]" />
-      <h2 className="mt-4 font-['Space_Grotesk'] text-3xl font-black text-[#F4F3EE]">Could not load matches.</h2>
-      <p className="mt-2 text-base font-semibold text-[#A4AAA6]">Retry the fixture board without losing your filters.</p>
+      <h2 className="mt-4 font-['Space_Grotesk'] text-3xl font-black text-[#F4F3EE]">Could not load events.</h2>
+      <p className="mt-2 text-base font-semibold text-[#A4AAA6]">Retry the event board without losing your filters.</p>
       <button onClick={onRetry} className="mt-6 border border-[#F4F3EE]/14 px-5 py-3 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Retry</button>
     </div>
   );
@@ -561,7 +493,7 @@ function FilterDrawer({ open, onClose, filters, setFilters, activeFilterCount })
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Match filters">
+    <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Event filters">
       <button className="absolute inset-0 bg-[#050606]/72" onClick={onClose} aria-label="Close filters" />
       <div className="absolute bottom-0 left-0 right-0 max-h-[86vh] overflow-y-auto bg-[#101313] p-5">
         <div className="mb-5 flex items-center justify-between">
@@ -590,4 +522,16 @@ function demandRank(demand) {
 function formatOption(label, value) {
   if (label === 'Price range' && value !== 'Any') return `Under SAR ${value}`;
   return value;
+}
+
+function readQueryFromUrl() {
+  return new URLSearchParams(window.location.search).get('q') || '';
+}
+
+function categoryImagePosition(category) {
+  if (category === 'Sports') return '18% center';
+  if (category === 'Concerts') return '47% center';
+  if (category === 'Festivals') return '63% center';
+  if (category === 'Theatre & Comedy') return '88% center';
+  return '50% center';
 }

@@ -18,60 +18,64 @@ import {
   X
 } from 'lucide-react';
 
-const heroImage = '/homepage/stadium-hero';
 const supporterImage = '/homepage/supporters';
 const tunnelImage = '/homepage/tunnel';
+const mixedHeroImage = '/event-imagery/mixed-event-hero.png';
+const categoryPanelsImage = '/event-imagery/category-panels.png';
 
 const matches = [
   {
-    competition: 'Prototype Saudi Matchday',
+    competition: 'Sports · Football',
     fixture: 'Riyadh Falcons vs Jeddah Waves',
     date: 'Friday, 21 Nov 2026 - 20:30',
-    stadium: 'King Fahd Stadium, Riyadh',
+    stadium: 'Kingdom Arena, Riyadh',
     price: 'SAR 540',
     listings: '128 listings',
     demand: 'High demand',
     colors: 'from-[#153d36] via-[#0d8b61] to-[#10212d]',
-    symbol: 'RF'
+    symbol: 'RF',
+    position: '8% center'
   },
   {
-    competition: 'Prototype Cup Night',
-    fixture: 'Desert Lions vs Eastern Stars',
+    competition: 'Concerts · Arena concert',
+    fixture: 'Sound Valley Live: Raneem',
     date: 'Saturday, 06 Dec 2026 - 21:00',
-    stadium: 'Prince Abdullah Al Faisal Stadium, Jeddah',
+    stadium: 'Riyadh Arena, Riyadh',
     price: 'SAR 390',
     listings: '74 listings',
     demand: 'Rising',
     colors: 'from-[#3d2314] via-[#b9712b] to-[#101313]',
-    symbol: 'DL'
+    symbol: 'DL',
+    position: '47% center'
   },
   {
-    competition: 'Prototype Derby',
-    fixture: 'Capital United vs Red Sea Athletic',
+    competition: 'Festivals · Outdoor festival',
+    fixture: 'Banban Night Festival',
     date: 'Thursday, 18 Dec 2026 - 19:45',
-    stadium: 'Al-Awwal Park, Riyadh',
+    stadium: 'Banban Festival Grounds, Riyadh',
     price: 'SAR 505',
     listings: '96 listings',
     demand: 'Limited',
     colors: 'from-[#10193d] via-[#255f8f] to-[#4d1822]',
-    symbol: 'CU'
+    symbol: 'CU',
+    position: '64% center'
   }
 ];
 
 const buySteps = [
-  { title: 'Choose match', text: 'Start with a fixture, kickoff time and stadium that match your plans.', phase: 'match', icon: Search },
-  { title: 'Compare seats', text: 'Review gate, stand, section, row and seat details before choosing.', phase: 'seat', icon: MapPinned },
+  { title: 'Choose event', text: 'Start with a live event, date and venue that match your plans.', phase: 'match', icon: Search },
+  { title: 'Compare tickets', text: 'Review area, section, row and seat details before choosing.', phase: 'seat', icon: MapPinned },
   { title: 'Verify listing', text: 'Confirm the ticket is real and protected before you pay.', phase: 'verified', icon: BadgeCheck },
   { title: 'Pay securely', text: 'Complete the purchase through a secure transaction flow.', phase: 'paid', icon: LockKeyhole },
-  { title: 'Enter stadium', text: 'Your ticket changes into an entry-ready pass for matchday.', phase: 'entry', icon: Ticket }
+  { title: 'Attend the event', text: 'Your ticket changes into an entry-ready pass for the live event.', phase: 'entry', icon: Ticket }
 ];
 
 const sellSteps = [
-  { title: 'Select match', text: 'Choose the fixture your seat belongs to.', phase: 'match', icon: CalendarDays },
+  { title: 'Select event', text: 'Enter the event your ticket belongs to.', phase: 'match', icon: CalendarDays },
   { title: 'Add ticket', text: 'Enter the seat, order reference and transfer method.', phase: 'seat', icon: Ticket },
   { title: 'Verify ownership', text: 'Confirm the pass belongs to you before it goes live.', phase: 'verified', icon: ShieldCheck },
   { title: 'Set fair price', text: 'Use demand and fair-range guidance to price confidently.', phase: 'price', icon: Banknote },
-  { title: 'Publish listing', text: 'Release the ticket to verified buyers looking for the match.', phase: 'seller', icon: ArrowRight }
+  { title: 'Submit listing', text: 'Release the ticket to verified buyers looking for the event.', phase: 'seller', icon: ArrowRight }
 ];
 
 const trustStories = [
@@ -96,7 +100,7 @@ const trustStories = [
   {
     kicker: 'Trust payoff',
     headline: ['KNOW YOUR SEAT.', 'KNOW YOUR SELLER.', 'KNOW YOUR PRICE.'],
-    body: 'The completed ticket stays readable as the story transitions straight into Featured Matches.',
+    body: 'The completed ticket stays readable as the story transitions straight into Featured Events.',
     phase: 'verified'
   }
 ];
@@ -118,11 +122,18 @@ function ResponsiveImage({ name, alt, className = '', eager = false }) {
   );
 }
 
-function Header({ onNavigateToMarketplace, onNavigateToSell }) {
+function Header({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onSearchSubmit }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const submitSearch = (event) => {
+    event.preventDefault();
+    onSearchSubmit?.(searchQuery);
+    setIsMobileSearchOpen(false);
+  };
   return (
     <header className="fixed left-0 right-0 top-0 z-50 px-5 py-5 text-[#F4F3EE] sm:px-8 lg:px-12">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4">
-        <button onClick={onNavigateToMarketplace} className="flex items-center gap-3 text-left" aria-label="Open Green Ticket Hub marketplace">
+        <button onClick={onNavigateToLanding || onNavigateToMarketplace} className="flex items-center gap-3 text-left" aria-label="Go to Green Ticket Hub homepage">
           <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F3EE]/14 bg-[#101313]/72">
             <Ticket className="h-4 w-4 text-[#68E6A0]" />
           </span>
@@ -131,16 +142,66 @@ function Header({ onNavigateToMarketplace, onNavigateToSell }) {
 
         <nav className="hidden items-center gap-8 text-xs font-bold uppercase tracking-[0.18em] text-[#F4F3EE]/70 md:flex">
           <a href="#trust" className="hover:text-[#F4F3EE]">Trust</a>
-          <a href="#matches" className="hover:text-[#F4F3EE]">Matches</a>
+          <a href="#matches" className="hover:text-[#F4F3EE]">Events</a>
           <a href="#matchday" className="hover:text-[#F4F3EE]">Buy or sell</a>
         </nav>
 
+        <form
+          role="search"
+          className="hidden items-center sm:flex"
+          onSubmit={submitSearch}
+        >
+          <label htmlFor="home-global-search" className="sr-only">Search events</label>
+          <input
+            id="home-global-search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search events"
+            className="h-10 w-36 rounded-l-full border border-[#F4F3EE]/14 bg-[#050606]/55 px-4 text-xs font-bold text-[#F4F3EE] placeholder:text-[#F4F3EE]/48 outline-none focus:border-[#68E6A0] lg:w-48"
+          />
+          <button
+            type="submit"
+            className="flex h-10 w-10 items-center justify-center rounded-r-full border border-l-0 border-[#F4F3EE]/14 bg-[#050606]/55 text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
+            aria-label="Search events"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        </form>
+
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsMobileSearchOpen((current) => !current)}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F3EE]/14 text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] sm:hidden"
+            aria-label="Open search"
+            aria-expanded={isMobileSearchOpen}
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <button onClick={onNavigateToSell} className="hidden rounded-full border border-[#F4F3EE]/18 px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-[#F4F3EE] hover:border-[#68E6A0] sm:block">Sell</button>
           <button onClick={onNavigateToMarketplace} className="rounded-full bg-[#68E6A0] px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-[#050606]">Find</button>
           <button className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F3EE]/14 md:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></button>
         </div>
       </div>
+      {isMobileSearchOpen && (
+        <form
+          role="search"
+          onSubmit={submitSearch}
+          className="mx-auto mt-3 flex max-w-[1440px] rounded-2xl border border-[#F4F3EE]/14 bg-[#050606]/90 p-2 backdrop-blur sm:hidden"
+        >
+          <label htmlFor="home-global-search-mobile" className="sr-only">Search events</label>
+          <input
+            id="home-global-search-mobile"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search events"
+            className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-bold text-[#F4F3EE] outline-none placeholder:text-[#F4F3EE]/48"
+          />
+          <button type="submit" className="min-h-11 rounded-xl bg-[#68E6A0] px-4 text-xs font-black text-[#050606] focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            Search
+          </button>
+        </form>
+      )}
     </header>
   );
 }
@@ -233,7 +294,7 @@ function PremiumTicketFront({ state, compact }) {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#68E6A0]">Green Ticket Hub</p>
-              <p className="mt-2 text-[9px] font-black uppercase tracking-[0.18em] text-[#A4AAA6]">Prototype Fixture</p>
+              <p className="mt-2 text-[9px] font-black uppercase tracking-[0.18em] text-[#A4AAA6]">Prototype Event</p>
             </div>
             <StatusPill state={state} />
           </div>
@@ -334,7 +395,7 @@ function StatusPill({ state }) {
   if (state === 'verified' || state === 'pricing') {
     return <span className="shrink-0 border border-[#68E6A0]/45 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#68E6A0]">Verified Listing</span>;
   }
-  return <span className="shrink-0 border border-[#F4F3EE]/16 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#A4AAA6]">Match Pass</span>;
+  return <span className="shrink-0 border border-[#F4F3EE]/16 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-[#A4AAA6]">Event Pass</span>;
 }
 
 function SeatLine({ label, value, active = false, emphasized = false }) {
@@ -437,7 +498,14 @@ function Annotation({ icon: Icon, label }) {
 function MatchPoster({ match, featured = false }) {
   return (
     <article className={`relative overflow-hidden border border-[#F4F3EE]/12 bg-[#101313] ${featured ? 'min-h-[700px]' : 'min-h-[360px]'}`}>
-      <div className={`absolute inset-0 bg-gradient-to-br ${match.colors}`} />
+      <img
+        src={categoryPanelsImage}
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 h-full w-full object-cover opacity-80"
+        style={{ objectPosition: match.position }}
+      />
+      <div className={`absolute inset-0 bg-gradient-to-br ${match.colors} opacity-55`} />
       <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(90deg,rgba(255,255,255,.18)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.11)_1px,transparent_1px)] [background-size:72px_72px]" />
       <div className="absolute left-1/2 top-1/2 h-[52%] w-[38%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F4F3EE]/18" />
       <div className="absolute inset-x-0 top-0 h-28 bg-[radial-gradient(circle_at_50%_0%,rgba(244,243,238,0.45),transparent_45%)]" />
@@ -454,7 +522,7 @@ function MatchPoster({ match, featured = false }) {
 function ChoiceSplit({ choice, setChoice }) {
   return (
     <section id="matchday" className="bg-[#050606] px-0 py-20">
-      <div className="px-5 sm:px-8 lg:px-12"><div className="mx-auto mb-12 max-w-[1440px]"><h2 className="font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">WHAT BRINGS YOU<br />TO MATCHDAY?</h2></div></div>
+      <div className="px-5 sm:px-8 lg:px-12"><div className="mx-auto mb-12 max-w-[1440px]"><h2 className="font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">WHAT BRINGS YOU<br />TO THE EVENT?</h2></div></div>
       <div className="flex min-h-[560px] flex-col lg:flex-row">
         <ChoiceSide kind="buy" active={choice === 'buy'} onSelect={setChoice} />
         <ChoiceSide kind="sell" active={choice === 'sell'} onSelect={setChoice} />
@@ -468,7 +536,7 @@ function ChoiceSide({ kind, active, onSelect }) {
   return (
     <button onClick={() => onSelect(kind)} onFocus={() => onSelect(kind)} className={`group relative min-h-[460px] overflow-hidden text-left transition-[flex] duration-500 ease-out focus:outline-none focus-visible:ring-4 focus-visible:ring-[#68E6A0] lg:min-h-[620px] ${active ? 'lg:flex-[1.62]' : 'lg:flex-1'}`}>
       {isBuy ? (
-        <ResponsiveImage name={supporterImage} alt="Football supporters packed inside a stadium" className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${active ? 'scale-105 brightness-105' : 'brightness-70'}`} />
+        <ResponsiveImage name={supporterImage} alt="Supporters packed inside a live event venue" className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${active ? 'scale-105 brightness-105' : 'brightness-70'}`} />
       ) : (
         <div className="absolute inset-0 bg-[#143D36]">
           <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(90deg,rgba(255,255,255,.16)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.10)_1px,transparent_1px)] [background-size:64px_64px]" />
@@ -480,7 +548,7 @@ function ChoiceSide({ kind, active, onSelect }) {
       <div className={`absolute bottom-0 left-0 right-0 p-8 transition-transform duration-500 sm:p-12 ${active ? 'translate-x-2' : ''}`}>
         <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">{isBuy ? 'Buy side' : 'Sell side'}</p>
         <h3 className="mt-5 font-['Space_Grotesk'] text-6xl font-black leading-none text-[#F4F3EE]">{isBuy ? 'Buy Tickets' : 'Sell a Ticket'}</h3>
-        <p className="mt-5 max-w-md text-xl font-semibold leading-8 text-[#F4F3EE]/82">{isBuy ? 'Find your seat for the next big match.' : 'Give your seat a trusted next owner.'}</p>
+        <p className="mt-5 max-w-md text-xl font-semibold leading-8 text-[#F4F3EE]/82">{isBuy ? 'Find your ticket for the next big live event.' : 'Give your ticket a trusted next owner.'}</p>
         <span className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F4F3EE] px-6 py-3 text-sm font-black text-[#050606]">{isBuy ? 'Buy Tickets' : 'Sell a Ticket'}<ChevronRight className="h-4 w-4" /></span>
       </div>
     </button>
@@ -502,7 +570,7 @@ function Journey({ choice, onNavigateToMarketplace, onNavigateToSell }) {
           <p className="mt-7 max-w-xl text-lg font-semibold leading-8 text-[#A4AAA6]">{step.text}</p>
           <div className="mt-9 flex items-center gap-3">{steps.map((item, index) => <button key={item.title} onClick={() => setActiveStep(index)} className={`h-2.5 rounded-full transition-all ${activeStep === index ? 'w-16 bg-[#68E6A0]' : 'w-7 bg-[#F4F3EE]/20'}`} aria-label={`Show step ${index + 1}: ${item.title}`} />)}</div>
           <div className="mt-9 flex flex-wrap gap-3">{steps.map((item, index) => { const Icon = item.icon; return <button key={item.title} onClick={() => setActiveStep(index)} className={`flex items-center gap-2 border px-4 py-3 text-sm font-black ${activeStep === index ? 'border-[#68E6A0] bg-[#68E6A0] text-[#050606]' : 'border-[#F4F3EE]/12 bg-[#101313] text-[#F4F3EE]/70'}`}><Icon className="h-4 w-4" />{item.title}</button>; })}</div>
-          <button onClick={choice === 'buy' ? onNavigateToMarketplace : onNavigateToSell} className="mt-10 inline-flex items-center gap-2 rounded-full bg-[#68E6A0] px-7 py-4 text-base font-black text-[#050606]">{choice === 'buy' ? 'Find a Match' : 'Publish listing'}<ArrowRight className="h-5 w-5" /></button>
+          <button onClick={choice === 'buy' ? onNavigateToMarketplace : onNavigateToSell} className="mt-10 inline-flex items-center gap-2 rounded-full bg-[#68E6A0] px-7 py-4 text-base font-black text-[#050606]">{choice === 'buy' ? 'Find an Event' : 'Submit listing'}<ArrowRight className="h-5 w-5" /></button>
         </div>
 
         <div className="relative mx-auto w-full max-w-[560px]">
@@ -515,7 +583,7 @@ function Journey({ choice, onNavigateToMarketplace, onNavigateToSell }) {
   );
 }
 
-export default function LandingPage({ onNavigateToMarketplace, onNavigateToSell }) {
+export default function LandingPage({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onSearchSubmit }) {
   const [choice, setChoice] = useState('buy');
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
@@ -525,23 +593,50 @@ export default function LandingPage({ onNavigateToMarketplace, onNavigateToSell 
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#050606] text-[#F4F3EE] selection:bg-[#68E6A0] selection:text-[#050606]">
-      <Header onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToSell={onNavigateToSell} />
+      <Header onNavigateToLanding={onNavigateToLanding} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToSell={onNavigateToSell} onSearchSubmit={onSearchSubmit} />
       <main>
         <section className="relative min-h-[100svh] overflow-hidden px-5 pt-28 sm:px-8 lg:px-12">
-          <motion.div style={{ scale: heroScale }} className="absolute inset-0"><ResponsiveImage name={heroImage} alt="Illuminated football stadium at night with crowd and floodlights" className="h-full w-full object-cover" eager /></motion.div>
+          <motion.div style={{ scale: heroScale }} className="absolute inset-0">
+            <img src={mixedHeroImage} alt="Night live-event district with stadium, concert, festival and tennis venues" className="h-full w-full object-cover object-center" loading="eager" decoding="sync" fetchPriority="high" />
+          </motion.div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#050606] via-[#050606]/82 to-[#050606]/18" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#050606] via-transparent to-[#050606]/42" />
           <div className="relative mx-auto grid min-h-[calc(100svh-7rem)] max-w-[1440px] items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
             <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-              <p className="mb-6 text-xs font-black uppercase tracking-[0.28em] text-[#68E6A0]">Football ticket resale in Saudi Arabia</p>
-              <h1 className="font-['Space_Grotesk'] text-6xl font-black leading-[0.84] tracking-tight text-[#F4F3EE] sm:text-8xl lg:text-[9rem]">THE MATCH<br />STARTS HERE.</h1>
-              <motion.p initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.18 }} className="mt-8 max-w-2xl text-lg font-semibold leading-8 text-[#F4F3EE]/76 sm:text-xl">Buy and resell verified football tickets for unforgettable matchdays.</motion.p>
+              <p className="mb-6 text-xs font-black uppercase tracking-[0.28em] text-[#68E6A0]">Live event ticket resale in Saudi Arabia</p>
+              <h1 className="font-['Space_Grotesk'] text-6xl font-black leading-[0.84] tracking-tight text-[#F4F3EE] sm:text-8xl lg:text-[9rem]">THE EVENT<br />STARTS HERE.</h1>
+              <motion.p initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.18 }} className="mt-8 max-w-2xl text-lg font-semibold leading-8 text-[#F4F3EE]/76 sm:text-xl">Buy and resell verified tickets for sports, concerts, festivals, theatre, comedy and other live events.</motion.p>
               <motion.div initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.28 }} className="mt-10 flex flex-col gap-3 sm:flex-row">
-                <button onClick={onNavigateToMarketplace} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#68E6A0] px-7 py-4 text-base font-black text-[#050606]">Find a Match<ArrowRight className="h-5 w-5" /></button>
+                <button onClick={onNavigateToMarketplace} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#68E6A0] px-7 py-4 text-base font-black text-[#050606]">Find an Event<ArrowRight className="h-5 w-5" /></button>
                 <button onClick={onNavigateToSell} className="inline-flex items-center justify-center gap-2 rounded-full border border-[#F4F3EE]/18 bg-[#101313]/70 px-7 py-4 text-base font-black text-[#F4F3EE]">Sell a Ticket<WalletCards className="h-5 w-5" /></button>
               </motion.div>
             </motion.div>
             <motion.div style={{ y: ticketY, opacity: ticketOpacity }} className="pb-12 lg:pb-0"><PremiumMatchTicket phase="default" /></motion.div>
+          </div>
+        </section>
+
+        <section className="bg-[#050606] px-5 py-10 sm:px-8 lg:px-12">
+          <div className="mx-auto max-w-[1440px]">
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Upcoming now</p>
+                <h2 className="mt-2 font-['Space_Grotesk'] text-3xl font-black text-[#F4F3EE]">Live events across the Kingdom</h2>
+              </div>
+              <button onClick={onNavigateToMarketplace} className="hidden min-h-11 rounded-full border border-[#F4F3EE]/14 px-4 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] sm:inline-flex sm:items-center">Browse Events</button>
+            </div>
+            <div className="grid gap-3 md:grid-cols-3">
+              {matches.map((match) => (
+                <button key={match.fixture} onClick={onNavigateToMarketplace} className="group relative min-h-44 overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">
+                  <img src={categoryPanelsImage} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" style={{ objectPosition: match.position }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#050606] via-[#050606]/50 to-transparent" />
+                  <div className="absolute bottom-0 left-0 right-0 p-4">
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">{match.competition}</p>
+                    <p className="mt-2 font-['Space_Grotesk'] text-2xl font-black leading-tight text-[#F4F3EE]">{match.fixture}</p>
+                    <p className="mt-2 text-sm font-bold text-[#F4F3EE]/76">{match.date} · {match.price}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -550,9 +645,9 @@ export default function LandingPage({ onNavigateToMarketplace, onNavigateToSell 
         <section id="matches" className="bg-[#143D36] px-5 py-32 sm:px-8 lg:px-12">
           <div className="mx-auto max-w-[1440px]">
             <div className="mb-14 max-w-5xl">
-              <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Featured football matches</p>
-              <h2 className="mt-5 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">MATCHES WORTH<br />SHOWING UP FOR.</h2>
-              <p className="mt-6 max-w-2xl text-sm font-semibold uppercase tracking-[0.16em] text-[#F4F3EE]/58">Prototype/demo events with original fictional clubs and visual identities.</p>
+              <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Featured live events</p>
+              <h2 className="mt-5 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">EVENTS WORTH<br />SHOWING UP FOR.</h2>
+              <p className="mt-6 max-w-2xl text-sm font-semibold uppercase tracking-[0.16em] text-[#F4F3EE]/58">Prototype/demo events with original fictional identities.</p>
             </div>
             <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr]"><MatchPoster match={matches[0]} featured /><div className="grid gap-6"><MatchPoster match={matches[1]} /><MatchPoster match={matches[2]} /></div></div>
           </div>
@@ -562,15 +657,15 @@ export default function LandingPage({ onNavigateToMarketplace, onNavigateToSell 
         <Journey choice={choice} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToSell={onNavigateToSell} />
 
         <section className="relative min-h-screen overflow-hidden px-5 py-28 sm:px-8 lg:px-12">
-          <ResponsiveImage name={tunnelImage} alt="Tunnel view leading toward a football pitch" className="absolute inset-0 h-full w-full object-cover" />
+          <ResponsiveImage name={tunnelImage} alt="Tunnel view leading toward a live event venue" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#050606] via-[#050606]/72 to-[#050606]/16" />
           <div className="relative mx-auto grid max-w-[1440px] items-center gap-12 lg:grid-cols-[1fr_0.86fr]">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Enter the stadium</p>
-              <h2 className="mt-6 font-['Space_Grotesk'] text-6xl font-black leading-[0.86] tracking-tight text-[#F4F3EE] sm:text-8xl">YOUR SEAT.<br />YOUR MATCH.<br />YOUR MOMENT.</h2>
-              <p className="mt-8 max-w-xl text-xl font-semibold leading-8 text-[#F4F3EE]/74">Verified football tickets for matchdays that matter.</p>
+              <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Enter the venue</p>
+              <h2 className="mt-6 font-['Space_Grotesk'] text-6xl font-black leading-[0.86] tracking-tight text-[#F4F3EE] sm:text-8xl">YOUR TICKET.<br />YOUR EVENT.<br />YOUR MOMENT.</h2>
+              <p className="mt-8 max-w-xl text-xl font-semibold leading-8 text-[#F4F3EE]/74">Verified tickets for live events that matter.</p>
               <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-                <button onClick={onNavigateToMarketplace} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#68E6A0] px-7 py-4 text-base font-black text-[#050606]">Find a Match<ArrowRight className="h-5 w-5" /></button>
+                <button onClick={onNavigateToMarketplace} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#68E6A0] px-7 py-4 text-base font-black text-[#050606]">Find an Event<ArrowRight className="h-5 w-5" /></button>
                 <button onClick={onNavigateToSell} className="inline-flex items-center justify-center gap-2 rounded-full border border-[#F4F3EE]/18 bg-[#101313]/72 px-7 py-4 text-base font-black text-[#F4F3EE]">Sell a Ticket<Ticket className="h-5 w-5" /></button>
               </div>
             </div>
