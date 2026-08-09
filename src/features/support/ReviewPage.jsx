@@ -119,7 +119,7 @@ export default function ReviewPage({
 
             <button
               type="button"
-              onClick={() => onNavigateToSellerProfile?.({ sellerId: 'seller-ar', returnTo: '/review' })}
+              onClick={() => onNavigateToSellerProfile?.({ sellerId: 'seller-current', returnTo: '/review' })}
               className="text-[#68E6A0] text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 hover:text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
             >
               <span>View seller profile</span>

@@ -109,7 +109,7 @@ export default function App() {
       const seller = window.location.pathname.match(/^\/sellers\/([^/]+)/);
       if (seller) {
         setCurrentSellerId(seller[1]);
-        setCurrentPage(getSellerById(seller[1]) ? pages.sellerProfile : pages.sellerProfile);
+        setCurrentPage(pages.sellerProfile);
         return;
       }
       setCurrentPage(pageFromPath());

@@ -33,9 +33,15 @@ export default function ProfilePage({
   onNavigateToSellerProfile,
 }) {
   const sellerProfile = isPublicSeller || sellerId ? getSellerProfileById(sellerId) : null;
-  const isPublic = Boolean(isPublicSeller || sellerId);
+  const isPublic = Boolean((isPublicSeller || sellerId) && sellerProfile);
 
-  const profileName = isPublic ? sellerProfile.name : (user?.name || 'Noura Almasri');
+  const privateReviews = [
+    { id: 1, reference: 'TXH-CONF-4921-X', rating: 5, comment: 'Fast transfer, exactly as described. The ticket details matched checkout.', timeAgo: '2 days ago' },
+    { id: 2, reference: 'TXH-CONF-8832-L', rating: 5, comment: 'Clear seller communication and transparent price breakdown.', timeAgo: '1 week ago' },
+    { id: 3, reference: 'TXH-CONF-1109-A', rating: 5, comment: 'Smooth prototype resale flow from event selection to ticket delivery status.', timeAgo: '2 weeks ago' }
+  ];
+  const visibleReviews = isPublic ? sellerProfile?.reviews || [] : privateReviews;
+  const profileName = isPublic ? sellerProfile?.name : (user?.name || 'Noura Almasri');
   const [shareStatus, setShareStatus] = useState('');
   const publicSellerId = sellerId || 'seller-current';
   const publicProfilePath = `/sellers/${publicSellerId}`;
@@ -129,11 +135,7 @@ export default function ProfilePage({
               {!isPublic && <button onClick={onNavigateToReview} className="text-sm font-black text-[#68E6A0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Rate</button>}
             </div>
             <div className="mt-5 space-y-3">
-              {(isPublic ? sellerProfile.reviews : [
-                { id: 1, reference: 'TXH-CONF-4921-X', rating: 5, comment: 'Fast transfer, exactly as described. The ticket details matched checkout.', timeAgo: '2 days ago' },
-                { id: 2, reference: 'TXH-CONF-8832-L', rating: 5, comment: 'Clear seller communication and transparent price breakdown.', timeAgo: '1 week ago' },
-                { id: 3, reference: 'TXH-CONF-1109-A', rating: 5, comment: 'Smooth prototype resale flow from event selection to ticket delivery status.', timeAgo: '2 weeks ago' }
-              ]).map((review) => (
+              {visibleReviews.map((review) => (
                 <article key={review.id} className="rounded-[16px] border border-[#F4F3EE]/10 bg-[#050606] p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex text-[#F2B766]">{Array.from({ length: review.rating }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-current" />)}</div>
