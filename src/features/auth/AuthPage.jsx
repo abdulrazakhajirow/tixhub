@@ -143,7 +143,7 @@ export default function AuthPage({
 
         <section className="grid flex-1 place-items-center py-10">
           <div className="w-full max-w-[480px] bg-[#101313] p-6 sm:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">TixHub</p>
+            <BrandLogo imgClassName="h-7 w-auto object-contain" />
             <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">
               {isRegister ? 'Create your account' : 'Welcome back'}
             </h1>

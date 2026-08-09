@@ -307,7 +307,7 @@ function PremiumTicketFront({ state, compact }) {
           <div className="min-w-0">
             <p className="text-sm font-black text-[#F4F3EE] sm:text-base">Saturday, 24 October - 20:30</p>
             <p className="mt-1 text-xs font-bold text-[#A4AAA6] sm:text-sm">Kingdom Arena, Riyadh</p>
-            <p className="mt-3 font-mono text-[10px] font-black uppercase tracking-[0.15em] text-[#A4AAA6]">Order TH-RUH-8849</p>
+            <p className="mt-3 font-mono text-[10px] font-black uppercase tracking-[0.15em] text-[#A4AAA6]">Order TXH-CONF-8849</p>
           </div>
           <div className="text-right">
             {pricing && <p className="mb-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#F2B766]">Fair range SAR 505-580</p>}

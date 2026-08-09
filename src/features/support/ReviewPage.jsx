@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import GlobalHeader from '../../components/common/GlobalHeader';
+import BrandLogo from '../auth/BrandLogo';
 import {
   ArrowLeft,
   CheckCircle,
@@ -242,8 +243,9 @@ export default function ReviewPage({
       </main>
 
       {/* ── FOOTER ── */}
-      <footer className="w-full bg-[#050606] border-t border-[#F4F3EE]/10 px-4 sm:px-8 py-6 text-center text-[#A4AAA6]/70 text-xs font-mono">
-        © 2026 TixHub. All rights reserved.
+      <footer className="flex w-full flex-col items-center gap-3 border-t border-[#F4F3EE]/10 bg-[#050606] px-4 py-6 text-center text-xs text-[#A4AAA6]/70 sm:px-8">
+        <BrandLogo imgClassName="h-6 w-auto object-contain" />
+        <span>© 2026. All rights reserved.</span>
       </footer>
     </div>
   );

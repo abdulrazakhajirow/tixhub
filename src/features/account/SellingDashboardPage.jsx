@@ -26,7 +26,7 @@ const sampleTickets = [
     venue: 'King Fahd Stadium, Riyadh',
     seat: 'East Stand E1 · Row J · Seats 06-07',
     quantity: 2,
-    orderReference: 'TH-ORDER-READY',
+    orderReference: 'TXH-CONF-READY',
     total: 556,
     transferMethod: 'Mobile transfer',
     seller: 'NM · Trust 94',
@@ -44,7 +44,7 @@ const sampleTickets = [
     venue: 'Riyadh Arena, Riyadh',
     seat: 'Lower Bowl · Section A2 · Row G · Seats 18-19',
     quantity: 2,
-    orderReference: 'TH-ORDER-CONCERT',
+    orderReference: 'TXH-CONF-CONCERT',
     total: 421,
     transferMethod: 'Digital ticket',
     seller: 'NS · Trust 96',
@@ -66,7 +66,7 @@ const sampleListings = [
     quantity: 2,
     askingPrice: 560,
     proceeds: 527,
-    reference: 'TH-LIST-ACTIVE',
+    reference: 'TXH-LIST-ACTIVE',
     lastUpdated: '14 Oct 2026',
   },
   {
@@ -80,7 +80,7 @@ const sampleListings = [
     quantity: 2,
     askingPrice: 520,
     proceeds: 489,
-    reference: 'TH-LIST-CHANGE',
+    reference: 'TXH-LIST-CHANGE',
     lastUpdated: '15 Oct 2026',
     note: 'Confirm the seating area shown on the ticket evidence.',
     correction: {
@@ -664,7 +664,7 @@ function readDraft() {
     quantity: form.quantity || 1,
     askingPrice: Number(form.price || 0),
     proceeds: Math.max(Number(form.price || 0) - Math.round(Number(form.price || 0) * 0.06), 0),
-    reference: 'DRAFT-SAVED-LOCAL',
+    reference: 'TXH-LIST-DRAFT',
     lastUpdated: 'Saved on this device',
   }];
 }

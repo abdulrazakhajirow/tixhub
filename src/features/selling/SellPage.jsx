@@ -224,7 +224,7 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
         setSubmission({ status: 'error', reference: '' });
         return;
       }
-      const reference = `TH-LIST-${Math.floor(1000 + Math.random() * 9000)}`;
+      const reference = `TXH-LIST-${Math.floor(1000 + Math.random() * 9000)}`;
       persistSubmittedListing(form, pricing, reference);
       setSubmission({ status: 'success', reference });
       removeItem(storageKeys.sellDraft);

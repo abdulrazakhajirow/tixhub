@@ -111,7 +111,7 @@ export default function GlobalHeader({
     {
       id: 1,
       title: 'Ticket Sold!',
-      message: 'Your ticket #TH-88291 for Sound Valley Live was sold for 1,250 SAR.',
+      message: 'Your listing #TXH-LIST-8291 for Sound Valley Live was sold for 1,250 SAR.',
       time: '10m ago',
       unread: true,
     },

@@ -158,8 +158,8 @@ export default function App() {
   const [checkoutTicket, setCheckoutTicket] = useState(readStoredCheckoutTicket);
 
   const [orderData, setOrderData] = useState({
-    orderId: 'TH-8849-WEM',
-    ticketCode: 'TH-8849-WEM-A2-45',
+    orderId: 'TXH-CONF-8849',
+    ticketCode: 'TXH-CONF-8849-A2-45',
     totalAmount: '1,295 SAR',
     date: 'Jul 30, 2026',
   });
