@@ -62,7 +62,7 @@ export default function NotFoundPage({
             <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">404</p>
             <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">Page not found</h1>
             <p className="mt-3 text-sm font-semibold leading-6 text-[#A4AAA6]">
-              This route does not exist in the Green Ticket Hub prototype. Return home or browse available events.
+              This route does not exist in the TixHub prototype. Return home or browse available events.
             </p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               <button onClick={onNavigateToLanding} className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#F4F3EE]/14 px-5 text-sm font-black text-[#F4F3EE]">

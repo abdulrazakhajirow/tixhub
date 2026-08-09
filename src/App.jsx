@@ -1,21 +1,25 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import LandingPage from './pages/LandingPage';
-import AuthPage from './components/auth/AuthPage';
-import ForgotPasswordPage from './components/auth/ForgotPasswordPage';
-import MarketplacePage from './components/marketplace/MarketplacePage';
-import MatchDetailsPage from './components/matches/MatchDetailsPage';
+import LandingPage from './features/home/LandingPage';
+import AuthPage from './features/auth/AuthPage';
+import ForgotPasswordPage from './features/auth/ForgotPasswordPage';
+import MarketplacePage from './features/events/MarketplacePage';
+import EventDetailsPage from './features/events/EventDetailsPage';
 
-import CheckoutPage from './components/checkout/CheckoutPage';
-import OrderConfirmationPage from './components/confirmation/OrderConfirmationPage';
-import SellPage from './components/sell/SellPage';
-import SellerDashboardPage from './components/dashboard/SellerDashboardPage';
-import ReviewPage from './components/review/ReviewPage';
-import MyStubsPage from './components/stubs/MyStubsPage';
-import SellerProfilePage from './components/profile/SellerProfilePage';
-import AccountSettingsPage from './components/settings/AccountSettingsPage';
+import CheckoutPage from './features/checkout/CheckoutPage';
+import OrderConfirmationPage from './features/checkout/OrderConfirmationPage';
+import SellPage from './features/selling/SellPage';
+import SellingDashboardPage from './features/account/SellingDashboardPage';
+import ReviewPage from './features/support/ReviewPage';
+import MyTicketsPage from './features/tickets/MyTicketsPage';
+import ProfilePage from './features/account/ProfilePage';
+import AccountSettingsPage from './features/account/AccountSettingsPage';
 import NotFoundPage from './components/common/NotFoundPage';
-import SupportPage from './components/support/SupportPage';
+import SupportPage from './features/support/SupportPage';
+import SellerProfilePage from './features/sellers/SellerProfilePage';
 import { getEventById } from './data/events';
+import { pageFromPath, pages, pathForPage, protectedPages, routeEventId, routeSellerId } from './app/routes';
+import { readJson, readText, removeItem, storageKeys, writeJson, writeText } from './storage/prototypeStorage';
+
 
 const defaultTicket = {
   id: 'RF-JW-1024',
@@ -30,62 +34,23 @@ const defaultTicket = {
   image: '/homepage/stadium-hero.jpg',
 };
 
-const protectedPages = ['sell', 'stubs', 'dashboard', 'profile', 'settings', 'review'];
-
 function readStoredCheckoutTicket() {
-  try {
-    const rawTicket = window.localStorage.getItem('greenticket-checkout-ticket');
-    return rawTicket ? JSON.parse(rawTicket) : null;
-  } catch {
-    return null;
-  }
+  return readJson(storageKeys.checkoutTicket, null);
 }
 
 function readPrototypeSession() {
-  try {
-    const session = JSON.parse(window.localStorage.getItem('greenticket-auth-session-v1') || 'null');
-    if (!session?.isLoggedIn || !session?.email || !session?.name) return null;
-    return session;
-  } catch {
-    return null;
-  }
+  const session = readJson(storageKeys.authSession, null);
+  if (!session?.isLoggedIn || !session?.email || !session?.name) return null;
+  return session;
 }
 
 export default function App() {
   const locationKey = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
-  const pageFromPath = () => {
-    if (window.location.pathname.startsWith('/checkout/')) return 'checkout';
-    const eventDetail = window.location.pathname.match(/^\/events\/([^/]+)/);
-    if (eventDetail) return getEventById(eventDetail[1]) ? 'match-detail' : '404';
-    const legacyDetail = window.location.pathname.match(/^\/matches\/([^/]+)/);
-    if (legacyDetail) return getEventById(legacyDetail[1]) ? 'match-detail' : '404';
-    if (window.location.pathname === '/events') return 'matches';
-    if (window.location.pathname === '/matches') return 'matches';
-    if (window.location.pathname === '/sell') return 'sell';
-    if (window.location.pathname === '/my-tickets') return 'stubs';
-    if (window.location.pathname === '/dashboard') return 'dashboard';
-    if (window.location.pathname === '/profile') return 'profile';
-    if (window.location.pathname === '/settings') return 'settings';
-    if (window.location.pathname === '/review') return 'review';
-    if (window.location.pathname === '/support') return 'support';
-    if (window.location.pathname === '/login') return 'login';
-    if (window.location.pathname === '/register') return 'register';
-    if (window.location.pathname === '/forgot-password') return 'forgot-password';
-    if (window.location.pathname === '/') return 'landing';
-    return '404';
-  };
-
-  const [currentPage, setCurrentPage] = useState(pageFromPath);
+  const [currentPage, setCurrentPage] = useState(() => pageFromPath());
   const [internalHistoryDepth, setInternalHistoryDepth] = useState(0);
-  const [currentMatchId, setCurrentMatchId] = useState(() => {
-    const checkout = window.location.pathname.match(/^\/checkout\/([^/]+)/);
-    if (checkout) return checkout[1];
-    const event = window.location.pathname.match(/^\/events\/([^/]+)/);
-    if (event) return event[1];
-    const match = window.location.pathname.match(/^\/matches\/([^/]+)/);
-    return match?.[1] || 'RF-JW-1024';
-  });
+  const [currentMatchId, setCurrentMatchId] = useState(() => routeEventId());
+  const [currentSellerId, setCurrentSellerId] = useState(() => routeSellerId());
 
   const scrollPositionsRef = useRef(new Map());
   const currentLocationRef = useRef(locationKey());
@@ -141,6 +106,12 @@ export default function App() {
         setCurrentPage(getEventById(match[1]) ? 'match-detail' : '404');
         return;
       }
+      const seller = window.location.pathname.match(/^\/sellers\/([^/]+)/);
+      if (seller) {
+        setCurrentSellerId(seller[1]);
+        setCurrentPage(getSellerById(seller[1]) ? pages.sellerProfile : pages.sellerProfile);
+        return;
+      }
       setCurrentPage(pageFromPath());
     };
 
@@ -180,47 +151,25 @@ export default function App() {
       applyScroll();
       window.requestAnimationFrame(applyScroll);
     });
-  }, [currentPage, currentMatchId]);
+  }, [currentPage, currentMatchId, currentSellerId]);
 
   // Shared Global Application State
   const [selectedTicket, setSelectedTicket] = useState(readStoredCheckoutTicket() || defaultTicket);
   const [checkoutTicket, setCheckoutTicket] = useState(readStoredCheckoutTicket);
 
   const [orderData, setOrderData] = useState({
-    orderId: 'GTH-8849-WEM',
-    ticketCode: 'GTH-8849-WEM-A2-45',
+    orderId: 'TH-8849-WEM',
+    ticketCode: 'TH-8849-WEM-A2-45',
     totalAmount: '1,295 SAR',
     date: 'Jul 30, 2026',
   });
 
   const [user, setUser] = useState(() => readPrototypeSession() || { name: '', email: '', isLoggedIn: false });
 
-  const pathForPage = (pageId, ticketPayload = null, fallbackMatchId = currentMatchId) => {
-    const nextPage = pageId === 'marketplace' ? 'matches' : pageId;
-    const checkoutMatchId = nextPage === 'checkout'
-      ? ticketPayload?.matchId || fallbackMatchId
-      : null;
-    if (nextPage === 'matches') return '/events';
-    if (nextPage === 'match-detail') return `/events/${ticketPayload?.id || fallbackMatchId}`;
-    if (nextPage === 'sell') return '/sell';
-    if (nextPage === 'stubs') return '/my-tickets';
-    if (nextPage === 'dashboard') return '/dashboard';
-    if (nextPage === 'profile') return '/profile';
-    if (nextPage === 'settings') return '/settings';
-    if (nextPage === 'review') return '/review';
-    if (nextPage === 'support') return '/support';
-    if (nextPage === 'checkout') return `/checkout/${checkoutMatchId || fallbackMatchId}`;
-    if (nextPage === 'login' || nextPage === 'auth') return '/login';
-    if (nextPage === 'register') return '/register';
-    if (nextPage === 'forgot-password') return '/forgot-password';
-    if (nextPage === '404') return window.location.pathname;
-    return '/';
-  };
-
   useEffect(() => {
     if (!protectedPages.includes(currentPage) || user.isLoggedIn || readPrototypeSession()) return;
-    window.localStorage.setItem('greenticket-auth-intended-path-v1', pathForPage(currentPage));
-    setCurrentPage('login');
+    writeText(storageKeys.authIntendedPath, pathForPage(currentPage, null, currentMatchId));
+    setCurrentPage(pages.login);
     window.history.replaceState({}, '', '/login');
   }, [currentPage, user.isLoggedIn, currentMatchId]);
 
@@ -232,15 +181,16 @@ export default function App() {
       : null;
 
     if (protectedPages.includes(nextPage) && !user.isLoggedIn) {
-      const intendedPath = pathForPage(nextPage, ticketPayload);
-      window.localStorage.setItem('greenticket-auth-intended-path-v1', intendedPath);
-      pushAppPath('/login', () => setCurrentPage('login'));
+      const intendedPath = pathForPage(nextPage, ticketPayload, currentMatchId);
+      writeText(storageKeys.authIntendedPath, intendedPath);
+      pushAppPath('/login', () => setCurrentPage(pages.login));
       return;
     }
 
     if (ticketPayload) {
       setSelectedTicket(ticketPayload);
       if (nextPage === 'match-detail' && ticketPayload.id) setCurrentMatchId(ticketPayload.id);
+      if (nextPage === pages.sellerProfile && (ticketPayload.sellerId || ticketPayload.id)) setCurrentSellerId(ticketPayload.sellerId || ticketPayload.id);
       if (nextPage === 'checkout') {
         const checkoutPayload = {
           ...ticketPayload,
@@ -249,12 +199,12 @@ export default function App() {
         };
         setCurrentMatchId(checkoutMatchId);
         setCheckoutTicket(checkoutPayload);
-        window.localStorage.setItem('greenticket-checkout-ticket', JSON.stringify(checkoutPayload));
+        writeJson(storageKeys.checkoutTicket, checkoutPayload);
       }
     }
     const resolvedPage = nextPage === 'match-detail' && ticketPayload?.id && !getEventById(ticketPayload.id) ? '404' : nextPage;
-    const nextPath = pathForPage(nextPage, ticketPayload);
-    if (nextPage === 'landing' || nextPage === 'matches' || nextPage === 'match-detail' || nextPage === 'sell' || nextPage === 'checkout' || nextPage === 'stubs' || nextPage === 'dashboard' || nextPage === 'profile' || nextPage === 'settings' || nextPage === 'review' || nextPage === 'support' || nextPage === 'login' || nextPage === 'auth' || nextPage === 'register' || nextPage === 'forgot-password') {
+    const nextPath = pathForPage(nextPage, ticketPayload, currentMatchId);
+    if (nextPage === 'landing' || nextPage === 'matches' || nextPage === 'match-detail' || nextPage === 'sell' || nextPage === 'checkout' || nextPage === 'stubs' || nextPage === 'dashboard' || nextPage === 'profile' || nextPage === 'settings' || nextPage === 'review' || nextPage === 'support' || nextPage === pages.sellerProfile || nextPage === 'login' || nextPage === 'auth' || nextPage === 'register' || nextPage === 'forgot-password') {
       pushAppPath(nextPath, () => setCurrentPage(resolvedPage));
     } else {
       setCurrentPage(resolvedPage);
@@ -275,6 +225,40 @@ export default function App() {
     pushAppPath(nextPath, () => setCurrentPage('matches'));
   };
 
+  const navigateToPath = (path) => {
+    const safePath = String(path || '/events');
+    const safePathname = safePath.split('?')[0].split('#')[0];
+    if (!safePath.startsWith('/') || safePath.startsWith('//') || safePath.includes('://')) {
+      navigateTo('matches');
+      return;
+    }
+    saveScrollPosition();
+    window.history.pushState({}, '', safePath);
+    currentLocationRef.current = locationKey();
+    queueScrollForPath(currentLocationRef.current);
+    setInternalHistoryDepth((current) => current + 1);
+
+    const sellerId = routeSellerId(safePathname);
+    if (sellerId) {
+      setCurrentSellerId(sellerId);
+      setCurrentPage(pages.sellerProfile);
+      return;
+    }
+    const eventId = routeEventId(safePathname);
+    if (safePathname.startsWith('/events/') || safePathname.startsWith('/matches/')) {
+      setCurrentMatchId(eventId);
+      setCurrentPage(getEventById(eventId) ? pages.matchDetail : pages.notFound);
+      return;
+    }
+    if (safePathname.startsWith('/checkout/')) {
+      setCurrentMatchId(eventId);
+      setCheckoutTicket(readStoredCheckoutTicket());
+      setCurrentPage(pages.checkout);
+      return;
+    }
+    setCurrentPage(pageFromPath(safePathname));
+  };
+
   const completeAuth = (profile) => {
     const session = {
       name: profile.name,
@@ -283,37 +267,43 @@ export default function App() {
       prototype: true,
       createdAt: new Date().toISOString(),
     };
-    window.localStorage.setItem('greenticket-auth-session-v1', JSON.stringify(session));
+    writeJson(storageKeys.authSession, session);
     setUser(session);
-    const intendedPath = window.localStorage.getItem('greenticket-auth-intended-path-v1') || '/my-tickets';
-    window.localStorage.removeItem('greenticket-auth-intended-path-v1');
+    const nextPath = readText(storageKeys.authIntendedPath, '/my-tickets');
+    const nextPathname = nextPath.split('?')[0].split('#')[0];
+    removeItem(storageKeys.authIntendedPath);
     saveScrollPosition();
-    window.history.pushState({}, '', intendedPath);
+    window.history.pushState({}, '', nextPath);
     currentLocationRef.current = locationKey();
     queueScrollForPath(currentLocationRef.current);
     setInternalHistoryDepth((current) => current + 1);
-    if (intendedPath === '/sell') setCurrentPage('sell');
-    else if (intendedPath === '/dashboard') setCurrentPage('dashboard');
-    else if (intendedPath === '/profile') setCurrentPage('profile');
-    else if (intendedPath === '/settings') setCurrentPage('settings');
-    else if (intendedPath === '/review') setCurrentPage('review');
-    else if (intendedPath === '/support') setCurrentPage('support');
-    else if (intendedPath === '/my-tickets') setCurrentPage('stubs');
-    else if (intendedPath.startsWith('/checkout/')) {
-      const checkout = intendedPath.match(/^\/checkout\/([^/]+)/);
+    if (nextPathname === '/sell') setCurrentPage('sell');
+    else if (nextPathname === '/dashboard') setCurrentPage('dashboard');
+    else if (nextPathname === '/profile') setCurrentPage('profile');
+    else if (nextPathname === '/settings') setCurrentPage('settings');
+    else if (nextPathname === '/review') setCurrentPage('review');
+    else if (nextPathname === '/support') setCurrentPage('support');
+    else if (nextPathname.startsWith('/sellers/')) {
+      const seller = nextPathname.match(/^\/sellers\/([^/?]+)/);
+      if (seller) setCurrentSellerId(seller[1]);
+      setCurrentPage(pages.sellerProfile);
+    }
+    else if (nextPathname === '/my-tickets') setCurrentPage('stubs');
+    else if (nextPathname.startsWith('/checkout/')) {
+      const checkout = nextPathname.match(/^\/checkout\/([^/]+)/);
       if (checkout) setCurrentMatchId(checkout[1]);
       setCheckoutTicket(readStoredCheckoutTicket());
       setCurrentPage('checkout');
-    } else if (intendedPath.startsWith('/events/') || intendedPath.startsWith('/matches/')) {
-      const event = intendedPath.match(/^\/(?:events|matches)\/([^/]+)/);
+    } else if (nextPathname.startsWith('/events/') || nextPathname.startsWith('/matches/')) {
+      const event = nextPathname.match(/^\/(?:events|matches)\/([^/]+)/);
       if (event) setCurrentMatchId(event[1]);
       setCurrentPage('match-detail');
-    } else if (intendedPath === '/events' || intendedPath === '/matches') setCurrentPage('matches');
+    } else if (nextPathname === '/events' || nextPathname === '/matches') setCurrentPage('matches');
     else setCurrentPage('stubs');
   };
 
   const logout = () => {
-    window.localStorage.removeItem('greenticket-auth-session-v1');
+    removeItem(storageKeys.authSession);
     setUser({ name: '', email: '', isLoggedIn: false });
     pushAppPath('/', () => setCurrentPage('landing'));
   };
@@ -330,6 +320,8 @@ export default function App() {
     onNavigateToSettings: () => navigateTo('settings'),
     onNavigateToReview: () => navigateTo('review'),
     onNavigateToSupport: () => navigateTo('support'),
+    onNavigateToSellerProfile: (sellerPayload) => navigateTo(pages.sellerProfile, sellerPayload),
+    onNavigateToPath: navigateToPath,
     onNavigateToCategories: () => {
       pushAppPath('/events#categories', () => setCurrentPage('matches'));
     },
@@ -353,7 +345,7 @@ export default function App() {
       {currentPage === 'landing' && <LandingPage {...commonNavProps} />}
       {(currentPage === 'matches' || currentPage === 'marketplace') && <MarketplacePage {...commonNavProps} />}
       {currentPage === 'match-detail' && (
-        <MatchDetailsPage
+        <EventDetailsPage
           matchId={currentMatchId}
           {...commonNavProps}
         />
@@ -361,13 +353,22 @@ export default function App() {
 
       {currentPage === 'checkout' && <CheckoutPage ticket={checkoutTicket?.matchId === currentMatchId ? checkoutTicket : null} {...commonNavProps} />}
       {currentPage === 'confirmation' && <OrderConfirmationPage order={orderData} ticket={selectedTicket} {...commonNavProps} />}
-      {currentPage === 'stubs' && <MyStubsPage {...commonNavProps} />}
+      {currentPage === 'stubs' && <MyTicketsPage {...commonNavProps} />}
       {currentPage === 'sell' && <SellPage {...commonNavProps} />}
-      {currentPage === 'dashboard' && <SellerDashboardPage {...commonNavProps} />}
-      {currentPage === 'profile' && <SellerProfilePage {...commonNavProps} />}
+      {currentPage === 'dashboard' && <SellingDashboardPage {...commonNavProps} />}
+      {currentPage === 'profile' && <ProfilePage {...commonNavProps} />}
       {currentPage === 'settings' && <AccountSettingsPage {...commonNavProps} />}
       {currentPage === 'review' && <ReviewPage {...commonNavProps} />}
       {currentPage === 'support' && <SupportPage {...commonNavProps} />}
+      {currentPage === pages.sellerProfile && (
+        <SellerProfilePage
+          sellerId={currentSellerId}
+          returnTo={new URLSearchParams(window.location.search).get('returnTo')}
+          {...commonNavProps}
+        />
+      )}
+
+
       {(currentPage === 'auth' || currentPage === 'login' || currentPage === 'register') && (
         <AuthPage
           {...commonNavProps}

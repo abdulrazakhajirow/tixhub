@@ -38,6 +38,7 @@ export const prototypeListings = [
     view: 'Lower sideline',
     viewScore: 91,
     transferType: 'Instant mobile transfer',
+    sellerId: 'seller-ar',
     sellerInitials: 'AR',
     identityVerified: true,
     trustScore: 98,
@@ -57,6 +58,7 @@ export const prototypeListings = [
     view: 'Balanced pitch view',
     viewScore: 86,
     transferType: 'Mobile transfer',
+    sellerId: 'seller-nm',
     sellerInitials: 'NM',
     identityVerified: true,
     trustScore: 94,
@@ -76,6 +78,7 @@ export const prototypeListings = [
     view: 'Premium central',
     viewScore: 96,
     transferType: 'Instant mobile transfer',
+    sellerId: 'seller-ks',
     sellerInitials: 'KS',
     identityVerified: true,
     trustScore: 99,
@@ -95,6 +98,7 @@ export const prototypeListings = [
     view: 'Upper sideline',
     viewScore: 78,
     transferType: 'Seller confirms transfer',
+    sellerId: 'seller-fh',
     sellerInitials: 'FH',
     identityVerified: true,
     trustScore: 89,
@@ -114,6 +118,7 @@ export const prototypeListings = [
     view: 'Corner attacking end',
     viewScore: 74,
     transferType: 'Mobile transfer',
+    sellerId: 'seller-ma',
     sellerInitials: 'MA',
     identityVerified: true,
     trustScore: 92,
@@ -133,6 +138,7 @@ export const prototypeListings = [
     view: 'Close touchline',
     viewScore: 93,
     transferType: 'Instant mobile transfer',
+    sellerId: 'seller-ya',
     sellerInitials: 'YA',
     identityVerified: true,
     trustScore: 96,
@@ -152,6 +158,7 @@ export const prototypeListings = [
     view: 'Upper end view',
     viewScore: 69,
     transferType: 'Seller confirms transfer',
+    sellerId: 'seller-bi',
     sellerInitials: 'BI',
     identityVerified: true,
     trustScore: 87,
@@ -162,3 +169,100 @@ export const prototypeListings = [
     label: '',
   },
 ];
+
+const sellerProfiles = {
+
+  'seller-ar': {
+    sellerId: 'seller-ar',
+    isFound: true,
+    name: 'Tariq A.',
+    initials: 'AR',
+    identityVerified: true,
+    trustScore: 98,
+    completedTransfers: 184,
+    memberSince: 'March 2024',
+    rating: 4.95,
+    bio: 'Verified resale partner specializing in prime sideline and lower bowl tickets across Saudi Arabia live events.',
+    reviews: [
+      { id: 1, reference: 'TXH-CONF-4921-X', rating: 5, comment: 'Instant mobile transfer within 3 minutes of purchase. Verified ticket worked smoothly at gate.', timeAgo: '2 days ago' },
+      { id: 2, reference: 'TXH-CONF-8832-L', rating: 5, comment: 'Great seller communication and transparent price breakdown.', timeAgo: '1 week ago' },
+      { id: 3, reference: 'TXH-CONF-1109-A', rating: 5, comment: 'Accurate seat location and genuine ticket guarantee.', timeAgo: '3 weeks ago' }
+    ],
+    activeListings: [
+      { id: 'SM-112-G-18', eventId: 'RF-JW-1024', category: 'Football', title: 'Riyadh Falcons vs Jeddah Waves', venue: 'Kingdom Arena, Riyadh · North Stand N1', price: 'SAR 540' },
+      { id: 'SV-204-B-05', eventId: 'SV-RANEEM-2026', category: 'Concert', title: 'Sound Valley Live: Raneem', venue: 'Riyadh Arena, Riyadh · Category A', price: 'SAR 390' }
+    ]
+  },
+  'seller-nm': {
+    sellerId: 'seller-nm',
+    isFound: true,
+    name: 'Noura M.',
+    initials: 'NM',
+    identityVerified: true,
+    trustScore: 94,
+    completedTransfers: 91,
+    memberSince: 'June 2024',
+    rating: 4.88,
+    bio: 'Frequent concertgoer and verified ticket owner offering fair-value primary resale seats.',
+    reviews: [
+      { id: 1, reference: 'TXH-CONF-7712-B', rating: 5, comment: 'Fast transfer and exactly as described.', timeAgo: '5 days ago' }
+    ],
+    activeListings: [
+      { id: 'SM-112-J-06', eventId: 'RF-JW-1024', category: 'Football', title: 'Riyadh Falcons vs Jeddah Waves', venue: 'Kingdom Arena, Riyadh · North Stand N1', price: 'SAR 525' }
+    ]
+  },
+  'seller-ks': {
+    sellerId: 'seller-ks',
+    isFound: true,
+    name: 'Khaled S.',
+    initials: 'KS',
+    identityVerified: true,
+    trustScore: 99,
+    completedTransfers: 242,
+    memberSince: 'January 2024',
+    rating: 4.98,
+    bio: 'Top-rated verified seller with 100% transfer success record across 240+ completed orders.',
+    reviews: [
+      { id: 1, reference: 'TXH-CONF-9021-M', rating: 5, comment: 'Excellent seller. Immediate ticket dispatch.', timeAgo: 'Yesterday' }
+    ],
+    activeListings: [
+      { id: 'SM-210-C-11', eventId: 'RF-JW-1024', category: 'Football', title: 'Riyadh Falcons vs Jeddah Waves', venue: 'Kingdom Arena, Riyadh · North Stand N2', price: 'SAR 580' }
+    ]
+  }
+};
+
+export function getSellerProfileById(sellerId) {
+  if (!sellerId) return sellerProfiles['seller-ar'];
+  if (sellerProfiles[sellerId]) return sellerProfiles[sellerId];
+  
+  // Find from prototype listings if available
+  const listing = prototypeListings.find((item) => item.sellerId === sellerId);
+  if (listing) {
+    return {
+      sellerId,
+      isFound: true,
+      name: `Seller ${listing.sellerInitials}`,
+      initials: listing.sellerInitials,
+      identityVerified: listing.identityVerified,
+      trustScore: listing.trustScore || 95,
+      completedTransfers: listing.completedTransfers || 50,
+      memberSince: '2024',
+      rating: 4.9,
+      bio: 'Verified TixHub ticket seller.',
+      reviews: [
+        { id: 1, reference: 'TXH-CONF-9812-V', rating: 5, comment: 'Verified seller transfer successful.', timeAgo: '1 week ago' }
+      ],
+      activeListings: [
+        { id: listing.id, eventId: 'RF-JW-1024', category: 'Live Event', title: 'Riyadh Falcons vs Jeddah Waves', venue: 'Kingdom Arena, Riyadh', price: `SAR ${listing.price}` }
+      ]
+    };
+  }
+
+  // Handle Unknown seller ID gracefully
+  return {
+    sellerId,
+    isFound: false
+  };
+}
+
+
