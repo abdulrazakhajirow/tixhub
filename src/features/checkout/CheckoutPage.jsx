@@ -6,7 +6,7 @@ import {
   CreditCard,
   ShieldCheck,
 } from 'lucide-react';
-import { readList, removeItem, storageKeys, writeList } from '../../storage/prototypeStorage';
+import { readList, removeItem, storageKeys, writeList, writeText } from '../../storage/prototypeStorage';
 import { legacySeatToDisplay } from '../../utils/ticketLocation';
 
 const defaultBuyer = {
@@ -68,6 +68,11 @@ export default function CheckoutPage({
     setTouched((current) => ({ ...current, [key]: true }));
   };
 
+  const navigateToAuthFromCheckout = () => {
+    if (order?.matchId) writeText(storageKeys.authIntendedPath, `/checkout/${order.matchId}`);
+    onNavigateToAuth?.();
+  };
+
   const submitPurchase = () => {
     if (submitState === 'loading') return;
     const nextErrors = validateCheckout(buyer, payment);
@@ -84,6 +89,10 @@ export default function CheckoutPage({
       terms: true,
     });
     if (Object.keys(nextErrors).length > 0) return;
+    if (!user?.isLoggedIn) {
+      navigateToAuthFromCheckout();
+      return;
+    }
     setSubmitState('loading');
     window.setTimeout(() => {
       if (buyer.email.toLowerCase().includes('fail') && !hasSimulatedFailure) {
@@ -110,7 +119,7 @@ export default function CheckoutPage({
 
   if (!order) {
     return (
-      <CheckoutShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth} onNavigateToSell={onNavigateToSell} onNavigateToStubs={onNavigateToStubs} onNavigateToDashboard={onNavigateToDashboard} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
+      <CheckoutShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={navigateToAuthFromCheckout} onNavigateToSell={onNavigateToSell} onNavigateToStubs={onNavigateToStubs} onNavigateToDashboard={onNavigateToDashboard} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
         <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
           <div className="bg-[#101313] p-6 sm:p-8">
             <AlertTriangle className="h-8 w-8 text-[#E87064]" />
@@ -153,7 +162,7 @@ export default function CheckoutPage({
   }
 
   return (
-    <CheckoutShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth} onNavigateToSell={onNavigateToSell} onNavigateToStubs={onNavigateToStubs} onNavigateToDashboard={onNavigateToDashboard} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
+    <CheckoutShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={navigateToAuthFromCheckout} onNavigateToSell={onNavigateToSell} onNavigateToStubs={onNavigateToStubs} onNavigateToDashboard={onNavigateToDashboard} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
       <main className="mx-auto w-full max-w-[1200px] px-5 pb-28 pt-8 sm:px-8 lg:px-12 lg:pb-16">
         <header className="border-b border-[#F4F3EE]/10 pb-5">
           <button onClick={changeTicket} className="mb-5 inline-flex items-center gap-2 text-sm font-black text-[#68E6A0]">
@@ -305,8 +314,8 @@ function CompactTicketSummary({ order, ticketDetailsOpen, setTicketDetailsOpen, 
         <SummaryLine label="Quantity" value={order.quantity} />
         <SummaryLine label="View" value={order.viewCategory} />
         <SummaryLine label="Transfer" value={order.transferMethod} />
-        <SummaryLine label="Seller" value={`${order.sellerName || order.sellerInitials} · Trust ${order.sellerTrust}`} />
-        <SummaryLine label="Identity" value={order.identityVerified ? 'Verified' : 'Review required'} />
+        <SummaryLine label="Seller" value={order.sellerName || `Prototype seller ${order.sellerInitials}`} />
+        <SummaryLine label="Identity" value={order.identityVerified ? 'Demo verified' : 'Review required'} />
       </div>
       {order.sellerId && (
         <button
@@ -357,13 +366,13 @@ function OrderSummary({ order, submitState, disabled, disabledReason, onSubmit }
       </div>
 
       <div className="mt-5 rounded-xl border border-[#68E6A0]/24 bg-[#050606] p-3 text-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-black text-[#F4F3EE]">Seller: {order.sellerInitials ? `Seller ${order.sellerInitials}` : 'Verified Marketplace Seller'}</span>
-          <span className="inline-flex items-center gap-1 font-black text-[#68E6A0]"><ShieldCheck className="h-3.5 w-3.5" />Verified</span>
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-black text-[#F4F3EE]">Seller: {order.sellerName || `Prototype seller ${order.sellerInitials}`}</span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap font-black text-[#68E6A0]"><ShieldCheck className="h-3.5 w-3.5" />Prototype seller</span>
         </div>
-        <div className="mt-2 flex items-center justify-between text-[#A4AAA6]">
-          <span>Trust Score: {order.sellerTrust || 98}%</span>
-          <span>100% Transfer Guarantee</span>
+        <div className="mt-2 flex flex-col gap-1 text-[#A4AAA6]">
+          <span>Identity status: {order.identityVerified ? 'Demo verified' : 'Review required'}</span>
+          <span>{formatPrototypeRating(order)}</span>
         </div>
       </div>
 
@@ -380,7 +389,7 @@ function OrderSummary({ order, submitState, disabled, disabledReason, onSubmit }
         disabled={disabled || submitState === 'loading'}
         className="mt-5 min-h-12 w-full bg-[#68E6A0] px-5 text-sm font-black text-[#050606] disabled:opacity-60"
       >
-        {submitState === 'loading' ? 'Processing purchase...' : 'Complete Purchase'}
+        {submitState === 'loading' ? 'Processing prototype purchase...' : 'Complete Prototype Purchase'}
       </button>
       {(disabled && submitState !== 'loading') && (
         <p className="mt-3 text-xs font-bold leading-5 text-[#F2B766]">{disabledReason}</p>
@@ -425,6 +434,14 @@ function SummaryLine({ label, value, strong = false }) {
       <span className="text-right font-black text-[#F4F3EE]">{value}</span>
     </div>
   );
+}
+
+function formatPrototypeRating(order) {
+  if (typeof order.sellerRating === 'number') {
+    const reviewLabel = order.sellerReviewCount === 1 ? 'prototype review' : 'prototype reviews';
+    return `${order.sellerRating.toFixed(1)} out of 5 — ${order.sellerReviewCount} ${reviewLabel}`;
+  }
+  return 'Prototype seller information';
 }
 
 function FieldError({ message }) {
@@ -504,7 +521,7 @@ function persistPurchasedTicket(order, reference) {
     orderReference: reference,
     total: order.total,
     transferMethod: order.transferMethod,
-    seller: `${order.sellerName || order.sellerInitials} · Trust ${order.sellerTrust}`,
+    seller: `${order.sellerName || order.sellerInitials} · Prototype seller`,
     sellerId: order.sellerId,
     purchaseDate: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
     breakdown: { ticket: order.ticketPrice, fee: order.fee },
