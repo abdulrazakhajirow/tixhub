@@ -1,0 +1,25 @@
+stateDiagram-v2
+    [*] --> ClickSell: Click 'Sell a Ticket'
+    
+    state SellerAuthCheck <<choice>>
+    ClickSell --> SellerAuthCheck: Check Auth Session
+    
+    SellerAuthCheck --> LoginRedirect: Signed Out
+    LoginRedirect --> RestoredSell: Authenticate
+    SellerAuthCheck --> Step1_Event: Signed In
+    RestoredSell --> Step1_Event
+    
+    Step1_Event --> Step2_SeatDetails: Choose Fixture/Event
+    Step2_SeatDetails --> Step3_PriceCap: Enter Stand, Section, Row, Seat
+    Step3_PriceCap --> CheckPriceCap: Set Asking Price
+    
+    state CheckPriceCap <<choice>>
+    CheckPriceCap --> Step3_PriceCap: Price Exceeds +30% Cap
+    CheckPriceCap --> Step4_Review: Price Valid (<= Cap)
+    
+    Step4_Review --> SaveDraft: Refresh Midway (greenticket-sell-draft-v1)
+    SaveDraft --> Step4_Review: Resume Draft
+    Step4_Review --> PublishListing: Submit Listing
+    PublishListing --> GenerateListRef: Generate TXH-LIST- Reference
+    GenerateListRef --> ViewDashboard: Redirect to Selling Dashboard
+    ViewDashboard --> [*]

@@ -323,7 +323,7 @@ export default function App() {
     onNavigateToSellerProfile: (sellerPayload) => navigateTo(pages.sellerProfile, sellerPayload),
     onNavigateToPath: navigateToPath,
     onNavigateToCategories: () => {
-      pushAppPath('/events#categories', () => setCurrentPage('matches'));
+      pushAppPath('/events?view=categories', () => setCurrentPage('matches'));
     },
     onNavigateBack: navigateBack,
     onSearchSubmit: submitGlobalSearch,

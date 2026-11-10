@@ -22,6 +22,7 @@ import {
 
 const supporterImage = '/homepage/supporters';
 const tunnelImage = '/homepage/tunnel';
+const sellCrowdImage = '/homepage/sell-concert-crowd.png';
 const mixedHeroImage = '/event-imagery/mixed-event-hero.png';
 const eventImages = {
   footballTop: '/event-imagery/football-riyadh-falcons-jeddah.webp',
@@ -46,6 +47,9 @@ const matches = [
     topImage: eventImages.footballTop,
     topAlt: 'Football pitch surrounded by traditional architecture in Jeddah',
     topPosition: 'center 55%',
+    posterImage: '/homepage/stadium-hero.webp',
+    posterAlt: 'Floodlit football stadium at night with supporters around the pitch',
+    posterPosition: 'center',
     mosaicImage: eventImages.footballMosaic,
     mosaicAlt: 'Aerial view of a football stadium surrounded by mountains in Oman',
     mosaicPosition: 'center'
@@ -472,78 +476,115 @@ function TrustCheck({ icon: Icon, label, value, amber = false }) {
   );
 }
 
-function MatchPoster({ match, featured = false }) {
+function MatchPoster({ match, featured = false, onSelect }) {
   return (
-    <article className={`relative overflow-hidden border border-[#F4F3EE]/12 bg-[#101313] ${featured ? 'min-h-[700px]' : 'min-h-[360px]'}`}>
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`group relative block w-full overflow-hidden rounded-[18px] bg-[#101313] text-left shadow-[0_18px_50px_rgba(0,0,0,0.24)] transition-transform duration-300 ease-out hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] focus-visible:ring-offset-4 focus-visible:ring-offset-[#143D36] ${featured ? 'min-h-[620px] sm:min-h-[680px]' : 'min-h-[300px] sm:min-h-[328px]'}`}
+      aria-label={`View ${match.fixture}`}
+    >
       <img
-        src={match.mosaicImage}
-        alt={match.mosaicAlt}
+        src={match.posterImage ?? match.topImage}
+        alt={match.posterAlt ?? match.topAlt}
         loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover opacity-80"
-        style={{ objectPosition: match.mosaicPosition }}
+        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035] group-focus-visible:scale-[1.035]"
+        style={{ objectPosition: match.posterPosition ?? match.topPosition }}
       />
-      <div className={`absolute inset-0 bg-gradient-to-br ${match.colors} opacity-55`} />
-      <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(90deg,rgba(255,255,255,.18)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.11)_1px,transparent_1px)] [background-size:72px_72px]" />
-      <div className="absolute left-1/2 top-1/2 h-[52%] w-[38%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F4F3EE]/18" />
-      <div className="absolute inset-x-0 top-0 h-28 bg-[radial-gradient(circle_at_50%_0%,rgba(244,243,238,0.45),transparent_45%)]" />
-      <div className="absolute right-6 top-6 flex h-20 w-20 items-center justify-center rounded-full border border-[#F4F3EE]/22 bg-[#050606]/28 font-['Space_Grotesk'] text-2xl font-black text-[#F4F3EE]">{match.symbol}</div>
-      <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
-        <p className="text-sm font-black uppercase tracking-[0.2em] text-[#68E6A0]">{match.competition}</p>
-        <h3 className={`mt-4 font-['Space_Grotesk'] font-black leading-none text-[#F4F3EE] ${featured ? 'text-5xl sm:text-7xl' : 'text-3xl sm:text-4xl'}`}>{match.fixture}</h3>
-        <div className="mt-7 grid gap-3 text-base font-bold text-[#F4F3EE]/86 sm:grid-cols-2"><span>{match.date}</span><span>{match.stadium}</span><span>From {match.price}</span><span>{match.listings} - {match.demand}</span></div>
-      </div>
-    </article>
-  );
-}
-
-function ChoiceSplit({ choice, setChoice }) {
-  return (
-    <section id="matchday" className="bg-[#050606] px-0 py-20">
-      <div className="px-5 sm:px-8 lg:px-12"><div className="mx-auto mb-12 max-w-[1440px]"><h2 className="font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">WHAT BRINGS YOU<br />TO THE EVENT?</h2></div></div>
-      <div className="flex min-h-[560px] flex-col lg:flex-row">
-        <ChoiceSide kind="buy" active={choice === 'buy'} onSelect={setChoice} />
-        <ChoiceSide kind="sell" active={choice === 'sell'} onSelect={setChoice} />
-      </div>
-    </section>
-  );
-}
-
-function ChoiceSide({ kind, active, onSelect }) {
-  const isBuy = kind === 'buy';
-  return (
-    <button onClick={() => onSelect(kind)} onFocus={() => onSelect(kind)} className={`group relative min-h-[460px] overflow-hidden text-left transition-[flex] duration-500 ease-out focus:outline-none focus-visible:ring-4 focus-visible:ring-[#68E6A0] lg:min-h-[620px] ${active ? 'lg:flex-[1.62]' : 'lg:flex-1'}`}>
-      {isBuy ? (
-        <ResponsiveImage name={supporterImage} alt="Supporters packed inside a live event venue" className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${active ? 'scale-105 brightness-105' : 'brightness-70'}`} />
-      ) : (
-        <div className="absolute inset-0 bg-[#143D36]">
-          <div className="absolute inset-0 opacity-35 [background-image:linear-gradient(90deg,rgba(255,255,255,.16)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.10)_1px,transparent_1px)] [background-size:64px_64px]" />
-          <SellerManagementPanel className="absolute right-[5%] top-10 hidden w-[480px] rotate-[3deg] lg:block" />
-          <div className="absolute left-[8%] top-[17%] hidden w-[360px] rotate-[-6deg] rounded-[18px] border border-[#F4F3EE]/14 bg-[#050606]/70 p-5 text-[#F4F3EE] lg:block">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">Submission progress</p>
-            <div className="mt-5 space-y-3">
-              <ProgressLine label="Event selected" done />
-              <ProgressLine label="Ticket evidence uploaded" done />
-              <ProgressLine label="Price draft saved" />
-            </div>
+      <div className="absolute inset-0 bg-gradient-to-t from-[#050606]/95 via-[#050606]/56 to-[#050606]/12" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#050606]/46 via-transparent to-[#050606]/10" />
+      <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-7 lg:p-8">
+        <div className="max-w-3xl">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-[#68E6A0]">{match.competition}</p>
+            <span className="rounded-full border border-[#68E6A0]/24 bg-[#68E6A0]/12 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#D9FFE9]">
+              {match.demand}
+            </span>
+          </div>
+          <h3 className={`mt-4 max-w-[12ch] font-['Space_Grotesk'] font-black leading-[0.94] text-[#F4F3EE] ${featured ? 'text-4xl sm:text-6xl lg:text-7xl' : 'text-3xl sm:text-4xl lg:text-[2.55rem]'}`}>
+            {match.fixture}
+          </h3>
+          <p className="mt-5 max-w-xl text-sm font-bold leading-relaxed text-[#F4F3EE]/82 sm:text-base">
+            {match.date} · {match.stadium}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-black uppercase tracking-[0.12em] text-[#F4F3EE]">
+            <span>From {match.price}</span>
+            <span className="text-[#F4F3EE]/68">{match.listings}</span>
+            <span className="inline-flex items-center gap-2 text-[#68E6A0] sm:ml-auto">
+              View event
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-focus-visible:translate-x-1" aria-hidden="true" />
+            </span>
           </div>
         </div>
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#050606] via-[#050606]/45 to-transparent" />
-      <div className={`absolute bottom-0 left-0 right-0 p-8 transition-transform duration-500 sm:p-12 ${active ? 'translate-x-2' : ''}`}>
-        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">{isBuy ? 'Buy side' : 'Sell side'}</p>
-        <h3 className="mt-5 font-['Space_Grotesk'] text-6xl font-black leading-none text-[#F4F3EE]">{isBuy ? 'Buy Tickets' : 'Sell a Ticket'}</h3>
-        <p className="mt-5 max-w-md text-xl font-semibold leading-8 text-[#F4F3EE]/82">{isBuy ? 'Find your ticket for the next big live event.' : 'Give your ticket a trusted next owner.'}</p>
-        <span className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F4F3EE] px-6 py-3 text-sm font-black text-[#050606]">{isBuy ? 'Buy Tickets' : 'Sell a Ticket'}<ChevronRight className="h-4 w-4" /></span>
       </div>
     </button>
   );
 }
 
-function ProgressLine({ label, done = false }) {
+function ChoiceSplit({ choice, setChoice, onNavigateToMarketplace, onNavigateToSell }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={`h-3 w-3 rounded-full ${done ? 'bg-[#68E6A0]' : 'border border-[#F2B766]'}`} />
-      <span className="text-sm font-black text-[#F4F3EE]/82">{label}</span>
+    <section id="matchday" className="bg-[#050606] px-0 py-20">
+      <div className="px-5 sm:px-8 lg:px-12"><div className="mx-auto mb-12 max-w-[1440px]"><h2 className="font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">WHAT BRINGS YOU<br />TO THE EVENT?</h2></div></div>
+      <div className="flex min-h-[560px] flex-col lg:flex-row">
+        <ChoiceSide kind="buy" active={choice === 'buy'} onSelect={setChoice} onNavigate={onNavigateToMarketplace} />
+        <ChoiceSide kind="sell" active={choice === 'sell'} onSelect={setChoice} onNavigate={onNavigateToSell} />
+      </div>
+    </section>
+  );
+}
+
+function ChoiceSide({ kind, active, onSelect, onNavigate }) {
+  const isBuy = kind === 'buy';
+  const selectSide = () => onSelect(kind);
+  const navigateFromCta = (event) => {
+    event.stopPropagation();
+    onSelect(kind);
+    onNavigate?.();
+  };
+
+  if (!isBuy) {
+    return (
+      <div
+        onMouseEnter={selectSide}
+        onFocusCapture={selectSide}
+        className={`group relative min-h-[460px] overflow-hidden text-left transition-[flex] duration-500 ease-out focus:outline-none focus-visible:ring-4 focus-visible:ring-[#68E6A0] lg:min-h-[620px] ${active ? 'lg:flex-[1.62]' : 'lg:flex-1'}`}
+      >
+        <img
+          src={sellCrowdImage}
+          alt="A sunset concert crowd gathered in front of a brightly lit outdoor stage"
+          loading="lazy"
+          decoding="async"
+          width="1200"
+          height="675"
+          className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${active ? 'scale-105 brightness-105' : 'brightness-70'}`}
+          style={{ objectPosition: '36% center' }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#050606] via-[#050606]/45 to-transparent" />
+        <div className={`absolute bottom-0 left-0 right-0 p-8 transition-transform duration-500 sm:p-12 ${active ? 'translate-x-2' : ''}`}>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">SELL A TICKET</p>
+          <h3 className="mt-5 max-w-[11ch] font-['Space_Grotesk'] text-5xl font-black leading-none text-[#F4F3EE] sm:text-6xl">Pass the experience on</h3>
+          <p className="mt-5 max-w-md text-lg font-semibold leading-8 text-[#F4F3EE]/82 sm:text-xl">Plans change. Give another fan the chance to be there—and list your spare ticket in a few guided steps.</p>
+          <button onClick={navigateFromCta} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F4F3EE] px-6 py-3 text-sm font-black text-[#050606] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] focus-visible:ring-offset-4 focus-visible:ring-offset-[#050606]">Sell a ticket<ChevronRight className="h-4 w-4" /></button>
+          <p className="mt-4 text-sm font-bold text-[#F4F3EE]/58">One account for buying and selling.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onMouseEnter={selectSide}
+      onFocusCapture={selectSide}
+      className={`group relative min-h-[460px] overflow-hidden text-left transition-[flex] duration-500 ease-out focus:outline-none focus-visible:ring-4 focus-visible:ring-[#68E6A0] lg:min-h-[620px] ${active ? 'lg:flex-[1.62]' : 'lg:flex-1'}`}
+    >
+      <ResponsiveImage name={supporterImage} alt="Supporters packed inside a live event venue" className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${active ? 'scale-105 brightness-105' : 'brightness-70'}`} />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#050606] via-[#050606]/45 to-transparent" />
+      <div className={`absolute bottom-0 left-0 right-0 p-8 transition-transform duration-500 sm:p-12 ${active ? 'translate-x-2' : ''}`}>
+        <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Buy side</p>
+        <h3 className="mt-5 font-['Space_Grotesk'] text-6xl font-black leading-none text-[#F4F3EE]">Buy Tickets</h3>
+        <p className="mt-5 max-w-md text-xl font-semibold leading-8 text-[#F4F3EE]/82">Find your ticket for the next big live event.</p>
+        <button onClick={navigateFromCta} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#F4F3EE] px-6 py-3 text-sm font-black text-[#050606] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] focus-visible:ring-offset-4 focus-visible:ring-offset-[#050606]">Buy Tickets<ChevronRight className="h-4 w-4" /></button>
+      </div>
     </div>
   );
 }
@@ -703,11 +744,11 @@ export default function LandingPage({ onNavigateToLanding, onNavigateToMarketpla
               <h2 className="mt-5 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">EVENTS WORTH<br />SHOWING UP FOR.</h2>
               <p className="mt-6 max-w-2xl text-sm font-semibold uppercase tracking-[0.16em] text-[#F4F3EE]/58">Prototype/demo events with original fictional identities.</p>
             </div>
-            <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr]"><MatchPoster match={matches[0]} featured /><div className="grid gap-6"><MatchPoster match={matches[1]} /><MatchPoster match={matches[2]} /></div></div>
+            <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr]"><MatchPoster match={matches[0]} featured onSelect={onNavigateToMarketplace} /><div className="grid gap-6"><MatchPoster match={matches[1]} onSelect={onNavigateToMarketplace} /><MatchPoster match={matches[2]} onSelect={onNavigateToMarketplace} /></div></div>
           </div>
         </section>
 
-        <ChoiceSplit choice={choice} setChoice={setChoice} />
+        <ChoiceSplit choice={choice} setChoice={setChoice} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToSell={onNavigateToSell} />
         <Journey choice={choice} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToSell={onNavigateToSell} />
 
         <section className="relative min-h-screen overflow-hidden px-5 py-28 sm:px-8 lg:px-12">

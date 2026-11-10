@@ -1,0 +1,23 @@
+graph TD
+    Root["/ (Landing Page)"] --> Marketplace["/events (Marketplace)"]
+    Root --> Auth["/login (Login)"]
+    Root --> Sell["/sell (Sell Ticket) [Protected]"]
+    
+    Marketplace --> EventDetail["/events/:id (Event Details & Map)"]
+    Marketplace --> Search["/events?q=query"]
+    
+    EventDetail --> Checkout["/checkout/:id (Checkout Review)"]
+    EventDetail --> SellerProfile["/sellers/:sellerId (Public Seller Profile)"]
+    
+    Checkout --> Auth
+    Checkout --> Confirmation["Order Confirmation (Receipt)"]
+    
+    Auth --> Dashboard["/dashboard (Seller Dashboard) [Protected]"]
+    Auth --> MyTickets["/my-tickets (Purchased Wallet) [Protected]"]
+    Auth --> Profile["/profile (User Profile) [Protected]"]
+    
+    Dashboard --> Settings["/settings (Account Settings) [Protected]"]
+    Dashboard --> Review["/review (Rate Experience) [Protected]"]
+    
+    Root --> Support["/support (Help & FAQ)"]
+    Root --> NotFound["404 (NotFoundPage)"]

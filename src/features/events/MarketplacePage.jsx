@@ -6,7 +6,6 @@ import {
   MapPin,
   RotateCcw,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Ticket,
   TrendingUp,
@@ -29,6 +28,14 @@ const defaultFilters = {
 
 const sortOptions = ['Soonest', 'Lowest Price', 'Most Listings', 'Highest Demand'];
 const dateControls = ['Today', 'This Week', 'This Month', 'Choose Date'];
+const categoryOptions = [
+  { label: 'All events', value: 'All', slug: 'all' },
+  { label: 'Sports', value: 'Sports', slug: 'sports' },
+  { label: 'Concerts', value: 'Concerts', slug: 'concerts' },
+  { label: 'Festivals', value: 'Festivals', slug: 'festivals' },
+  { label: 'Theatre', value: 'Theatre', slug: 'theatre' },
+  { label: 'Comedy', value: 'Comedy', slug: 'comedy' },
+];
 
 export default function MarketplacePage({
   user = { name: 'Alex Rivera', isLoggedIn: true },
@@ -41,26 +48,48 @@ export default function MarketplacePage({
   onNavigateToSettings,
   onNavigateToReview,
   onNavigateToSupport,
-  onNavigateToCategories,
   onLogout,
   onSearchSubmit,
   onNavigateToDetail
 }) {
   const [query, setQuery] = useState(() => readQueryFromUrl());
-  const [filters, setFilters] = useState(defaultFilters);
+  const [filters, setFilters] = useState(() => ({ ...defaultFilters, category: readCategoryFromUrl() }));
   const [sort, setSort] = useState('Soonest');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [status, setStatus] = useState('ready');
+  const [locationSearch, setLocationSearch] = useState(() => window.location.search);
   const searchInputRef = useRef(null);
+  const categorySectionRef = useRef(null);
+  const categoryFilterRef = useRef(null);
 
   useEffect(() => {
     const syncQuery = () => {
       setQuery(readQueryFromUrl());
+      setFilters((current) => ({ ...current, category: readCategoryFromUrl() }));
+      setLocationSearch(window.location.search);
       setStatus('ready');
     };
     window.addEventListener('popstate', syncQuery);
     return () => window.removeEventListener('popstate', syncQuery);
   }, []);
+
+  useEffect(() => {
+    if (!shouldRevealCategoriesFromUrl()) return;
+    const isMobile = window.matchMedia('(max-width: 1023px)').matches;
+    if (isMobile) setIsFilterOpen(true);
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.requestAnimationFrame(() => {
+      const scrollTarget = isMobile ? categorySectionRef.current : categoryFilterRef.current?.closest('aside') || categorySectionRef.current;
+      scrollTarget?.scrollIntoView({
+        block: 'start',
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+      window.requestAnimationFrame(() => {
+        categoryFilterRef.current?.focus({ preventScroll: true });
+      });
+    });
+  }, [locationSearch]);
 
   const submitSearch = (nextQuery = query) => {
     const trimmed = String(nextQuery).trim();
@@ -69,7 +98,24 @@ export default function MarketplacePage({
       window.history.pushState({}, '', nextPath);
     }
     setQuery(trimmed);
+    setLocationSearch(window.location.search);
     setStatus('ready');
+  };
+
+  const openCategoriesView = () => {
+    if (`${window.location.pathname}${window.location.search}` !== '/events?view=categories') {
+      window.history.pushState({}, '', '/events?view=categories');
+    }
+    setQuery(readQueryFromUrl());
+    setFilters((current) => ({ ...current, category: readCategoryFromUrl() }));
+    setLocationSearch(window.location.search);
+    setStatus('ready');
+  };
+
+  const resetFilters = () => {
+    setFilters(defaultFilters);
+    writeCategoryToUrl('All');
+    setLocationSearch(window.location.search);
   };
 
   const activeFilterCount = useMemo(() => {
@@ -85,7 +131,7 @@ export default function MarketplacePage({
       const searchable = `${event.title} ${event.type} ${event.venueName} ${event.city} ${event.category}`.toLowerCase();
       const matchesQuery = !normalizedQuery || searchable.includes(normalizedQuery);
       const matchesCity = filters.city === 'All' || event.city === filters.city;
-      const matchesCategory = filters.category === 'All' || event.category === filters.category;
+      const matchesCategory = matchesEventCategory(event, filters.category);
       const matchesArea = filters.area === 'All' || event.area === filters.area;
       const matchesPrice = filters.price === 'Any' || event.price <= Number(filters.price);
       return matchesQuery && matchesCity && matchesCategory && matchesArea && matchesPrice;
@@ -123,11 +169,11 @@ export default function MarketplacePage({
   return (
     <div className="min-h-screen bg-[#050606] text-[#F4F3EE] selection:bg-[#68E6A0] selection:text-[#050606]">
       <GlobalHeader
-        activeTab="marketplace"
+        activeTab={isCategoryRouteActive() ? 'categories' : 'marketplace'}
         user={user}
         onNavigateToMarketplace={onNavigateToMarketplace}
         onNavigateToEvents={onNavigateToMarketplace}
-        onNavigateToCategories={onNavigateToCategories}
+        onNavigateToCategories={openCategoriesView}
         onNavigateToSell={onNavigateToSell}
         onNavigateToStubs={onNavigateToStubs}
         onNavigateToAuth={onNavigateToAuth}
@@ -168,7 +214,7 @@ export default function MarketplacePage({
           </div>
         </section>
 
-        <section id="categories" className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <section id="categories" ref={categorySectionRef} className="mt-6 flex flex-col gap-4 scroll-mt-24 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             {dateControls.map((date) => (
               <button
@@ -201,7 +247,7 @@ export default function MarketplacePage({
         <section className="mt-10 grid gap-8 lg:grid-cols-[280px_1fr]">
           <aside className="hidden lg:block">
             <div className="sticky top-24 border border-[#F4F3EE]/10 bg-[#101313] p-5">
-              <MatchFilters filters={filters} setFilters={setFilters} activeFilterCount={activeFilterCount} />
+              <MatchFilters filters={filters} setFilters={setFilters} activeFilterCount={activeFilterCount} onCategoryChange={(value) => updateCategoryFilter(value, setFilters, setLocationSearch)} onReset={resetFilters} categoryRef={categoryFilterRef} />
             </div>
           </aside>
 
@@ -234,7 +280,7 @@ export default function MarketplacePage({
                 actionLabel="Reset search"
                 onAction={() => {
                   setQuery('');
-                  setFilters(defaultFilters);
+                  resetFilters();
                   submitSearch('');
                 }}
               />
@@ -250,13 +296,16 @@ export default function MarketplacePage({
         </section>
       </main>
 
-      <FilterDrawer
-        open={isFilterOpen}
-        onClose={() => setIsFilterOpen(false)}
-        filters={filters}
-        setFilters={setFilters}
-        activeFilterCount={activeFilterCount}
-      />
+        <FilterDrawer
+          open={isFilterOpen}
+          onClose={() => setIsFilterOpen(false)}
+          filters={filters}
+          setFilters={setFilters}
+          onCategoryChange={(value) => updateCategoryFilter(value, setFilters, setLocationSearch)}
+          onReset={resetFilters}
+          categoryRef={categoryFilterRef}
+          activeFilterCount={activeFilterCount}
+        />
     </div>
   );
 }
@@ -288,38 +337,118 @@ function MatchSearch({ query, setQuery, setStatus, onSubmitSearch, inputRef }) {
 }
 
 function FeaturedFixture({ event, onViewTickets }) {
+  const image = featuredEventImage(event);
+  const demandLabel = formatDemandLabel(event.demand);
+
   return (
-    <article className="relative overflow-hidden border border-[#F4F3EE]/12 bg-[#101313]">
-      <FixtureArtwork fixture={event} className="absolute inset-0" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#050606] via-[#050606]/72 to-[#050606]/12" />
-      <div className="relative grid min-h-[460px] gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_360px] lg:p-10">
-        <div className="flex flex-col justify-end">
+    <button
+      type="button"
+      onClick={() => onViewTickets(event)}
+      className="group relative block w-full min-w-0 overflow-hidden rounded-[22px] border border-[#F4F3EE]/12 bg-[#101313] text-left shadow-[0_22px_70px_rgba(0,0,0,0.28)] transition-colors hover:border-[#68E6A0]/38 focus:outline-none focus-visible:border-[#68E6A0] focus-visible:ring-2 focus-visible:ring-[#68E6A0] focus-visible:ring-offset-4 focus-visible:ring-offset-[#050606]"
+      aria-label={`View tickets for ${event.title}`}
+    >
+      <div className="relative aspect-[16/10] overflow-hidden md:absolute md:inset-0 md:aspect-auto">
+        <img
+          src={image.src}
+          alt={image.alt}
+          width={image.width}
+          height={image.height}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none md:group-hover:scale-[1.025] md:group-focus-visible:scale-[1.025]"
+          style={{ objectPosition: image.position }}
+        />
+      </div>
+      <div className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(5,6,6,0.94)_0%,rgba(5,6,6,0.72)_58%,rgba(5,6,6,0.38)_100%)] md:block" />
+      <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-[#050606]/94 via-[#050606]/30 to-transparent md:block" />
+      <div className="relative grid min-w-0 gap-7 bg-[#101313] p-5 sm:p-7 md:min-h-[430px] md:content-between md:bg-transparent lg:min-h-[440px] lg:grid-cols-[minmax(0,1fr)_minmax(260px,30%)] lg:items-end lg:gap-8 lg:p-9">
+        <div className="min-w-0">
           <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">{event.category} · {event.type}</p>
-          <h2 className="mt-5 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] sm:text-7xl">
+          <h2 className="mt-4 max-w-[12ch] font-['Space_Grotesk'] text-[clamp(2.35rem,8vw,4.4rem)] font-black leading-[0.92] text-[#F4F3EE] md:text-[clamp(3rem,7vw,5rem)] lg:text-[clamp(3.35rem,5vw,5rem)]">
             {event.title}
           </h2>
-          <div className="mt-8 grid gap-3 text-base font-bold text-[#F4F3EE]/84 sm:grid-cols-2">
-            <span>{event.date}</span>
-            <span>{event.kickoff}</span>
-            <span>{event.venueName}, {event.city}</span>
-            <span><PriceDisplay price={event.price} /></span>
-          </div>
+          <p className="mt-5 text-base font-bold leading-7 text-[#F4F3EE]/86 md:text-lg">
+            {shortDate(event.date)} · {event.kickoff}
+          </p>
+          <p className="mt-2 text-base font-semibold leading-7 text-[#A4AAA6]">
+            {event.venueName}, {event.city}
+          </p>
+          <p className="mt-5 text-sm font-black uppercase tracking-[0.16em] text-[#F4F3EE]">
+            From <span className="text-[#68E6A0]">SAR {event.price.toLocaleString()}</span>
+          </p>
         </div>
-        <div className="flex flex-col justify-end gap-4 border-t border-[#F4F3EE]/12 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-          <VerifiedBadge />
-          <DemandIndicator demand={event.demand} />
-          <p className="text-3xl font-black text-[#F4F3EE]">{event.listings} <span className="block text-sm uppercase tracking-[0.18em] text-[#A4AAA6]">verified listings</span></p>
-          <button onClick={() => onViewTickets(event)} className="inline-flex items-center justify-center gap-2 bg-[#68E6A0] px-5 py-4 text-sm font-black text-[#050606] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F3EE]">
-            View Tickets
-            <ArrowRight className="h-4 w-4" />
-          </button>
+        <div className="flex min-w-0 flex-col gap-4 rounded-[18px] bg-[#050606]/44 p-4 md:flex-row md:items-center md:justify-between lg:flex-col lg:items-stretch lg:justify-end lg:p-5">
+          <span className="inline-flex w-fit items-center rounded-full bg-[#68E6A0]/14 px-3 py-1.5 text-xs font-black uppercase tracking-[0.12em] text-[#D9FFE9]">
+            {demandLabel}
+          </span>
+          <p className="min-w-0 text-xl font-black text-[#F4F3EE] md:text-2xl lg:text-3xl">
+            {event.listings} <span className="block text-xs uppercase tracking-[0.16em] text-[#A4AAA6] md:inline md:text-sm lg:block">verified listings</span>
+          </p>
+          <span className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#68E6A0] px-5 py-3 text-sm font-black text-[#050606] transition-colors group-hover:bg-[#7DF0AE] group-focus-visible:bg-[#7DF0AE]">
+            View tickets
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 motion-reduce:transition-none group-hover:translate-x-1 group-focus-visible:translate-x-1" aria-hidden="true" />
+          </span>
         </div>
       </div>
-    </article>
+    </button>
   );
 }
 
-function MatchFilters({ filters, setFilters, activeFilterCount }) {
+function featuredEventImage(event) {
+  if (event.category === 'Concerts') {
+    return {
+      src: '/event-imagery/concert-sound-valley-dubai.webp',
+      alt: 'Concert crowd under stage lighting at a live arena event',
+      width: 1600,
+      height: 900,
+      position: 'center 45%',
+    };
+  }
+
+  if (event.category === 'Festivals') {
+    return {
+      src: '/event-imagery/festival-banban-night-al-ain.webp',
+      alt: 'Outdoor festival dome illuminated at night',
+      width: 1600,
+      height: 900,
+      position: 'center',
+    };
+  }
+
+  if (event.category === 'Theatre & Comedy') {
+    return {
+      src: '/event-imagery/concert-mosaic-wide-stage.webp',
+      alt: 'Live performance stage viewed from an audience area',
+      width: 1600,
+      height: 900,
+      position: 'center',
+    };
+  }
+
+  return {
+    src: '/homepage/stadium-hero.webp',
+    alt: 'Floodlit football stadium at night with supporters around the pitch',
+    width: 1824,
+    height: 1368,
+    position: 'center',
+  };
+}
+
+function formatDemandLabel(demand) {
+  if (demand === 'High') return 'High demand';
+  return demand;
+}
+
+function shortDate(date) {
+  return date.replace(/^\w+,\s*/, '');
+}
+
+function MatchFilters({ filters, setFilters, activeFilterCount, onCategoryChange, onReset, categoryRef }) {
+  const categoryValues = categoryOptions.map((item) => item.value);
+  const visibleCategoryValues = categoryValues.includes(filters.category) ? categoryValues : [...categoryValues, filters.category];
+  const categoryLabels = Object.fromEntries(categoryOptions.map((item) => [item.value, item.label]));
+  if (!categoryLabels[filters.category]) categoryLabels[filters.category] = 'Unknown category';
+
   return (
     <div>
       <div className="mb-5 flex items-center justify-between">
@@ -327,7 +456,7 @@ function MatchFilters({ filters, setFilters, activeFilterCount }) {
         <span className="text-xs font-black text-[#A4AAA6]">{activeFilterCount} active</span>
       </div>
       <div className="space-y-4">
-        <FilterSelect label="Category" value={filters.category} options={['All', ...new Set(events.map((item) => item.category))]} onChange={(value) => setFilters((current) => ({ ...current, category: value }))} />
+        <FilterSelect label="Category" value={filters.category} options={visibleCategoryValues} optionLabels={categoryLabels} onChange={onCategoryChange} selectRef={categoryRef} />
         <FilterSelect label="City" value={filters.city} options={['All', ...new Set(events.map((item) => item.city))]} onChange={(value) => setFilters((current) => ({ ...current, city: value }))} />
         <FilterSelect label="Date" value={filters.date} options={dateControls} onChange={(value) => setFilters((current) => ({ ...current, date: value }))} />
         <FilterSelect label="Price range" value={filters.price} options={['Any', '300', '400', '550']} onChange={(value) => setFilters((current) => ({ ...current, price: value }))} />
@@ -342,7 +471,7 @@ function MatchFilters({ filters, setFilters, activeFilterCount }) {
             className="h-5 w-5 accent-[#68E6A0]"
           />
         </label>
-        <button onClick={() => setFilters(defaultFilters)} className="inline-flex w-full items-center justify-center gap-2 border border-[#F4F3EE]/12 px-4 py-3 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">
+        <button onClick={onReset} className="inline-flex w-full items-center justify-center gap-2 border border-[#F4F3EE]/12 px-4 py-3 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">
           <RotateCcw className="h-4 w-4" />
           Clear filters
         </button>
@@ -351,17 +480,18 @@ function MatchFilters({ filters, setFilters, activeFilterCount }) {
   );
 }
 
-function FilterSelect({ label, value, options, onChange }) {
+function FilterSelect({ label, value, options, optionLabels = {}, onChange, selectRef }) {
   return (
     <label className="block">
       <span className="mb-2 block text-xs font-black uppercase tracking-[0.16em] text-[#A4AAA6]">{label}</span>
       <span className="relative block">
         <select
+          ref={selectRef}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           className="w-full appearance-none border border-[#F4F3EE]/10 bg-[#050606] px-3 py-3 pr-9 text-sm font-black text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
         >
-          {options.map((option) => <option key={option} value={option}>{formatOption(label, option)}</option>)}
+          {options.map((option) => <option key={option} value={option}>{optionLabels[option] || formatOption(label, option)}</option>)}
         </select>
         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A4AAA6]" />
       </span>
@@ -444,15 +574,6 @@ function DemandIndicator({ demand }) {
   );
 }
 
-function VerifiedBadge() {
-  return (
-    <span className="inline-flex w-fit items-center gap-2 border border-[#68E6A0]/35 px-3 py-2 text-sm font-black text-[#68E6A0]">
-      <ShieldCheck className="h-4 w-4" />
-      Verified listings
-    </span>
-  );
-}
-
 function LoadingSkeleton() {
   return (
     <div className="space-y-3" aria-label="Loading events">
@@ -489,7 +610,7 @@ function ErrorState({ onRetry }) {
   );
 }
 
-function FilterDrawer({ open, onClose, filters, setFilters, activeFilterCount }) {
+function FilterDrawer({ open, onClose, filters, setFilters, onCategoryChange, onReset, categoryRef, activeFilterCount }) {
   if (!open) return null;
 
   return (
@@ -502,9 +623,9 @@ function FilterDrawer({ open, onClose, filters, setFilters, activeFilterCount })
             <X className="h-5 w-5" />
           </button>
         </div>
-        <MatchFilters filters={filters} setFilters={setFilters} activeFilterCount={activeFilterCount} />
+        <MatchFilters filters={filters} setFilters={setFilters} activeFilterCount={activeFilterCount} onCategoryChange={onCategoryChange} onReset={onReset} categoryRef={categoryRef} />
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <button onClick={() => setFilters(defaultFilters)} className="border border-[#F4F3EE]/12 px-4 py-3 text-sm font-black text-[#F4F3EE]">Reset</button>
+          <button onClick={onReset} className="border border-[#F4F3EE]/12 px-4 py-3 text-sm font-black text-[#F4F3EE]">Reset</button>
           <button onClick={onClose} className="bg-[#68E6A0] px-4 py-3 text-sm font-black text-[#050606]">Apply</button>
         </div>
       </div>
@@ -517,6 +638,59 @@ function demandRank(demand) {
   if (demand === 'Rising') return 2;
   if (demand === 'Limited') return 1;
   return 0;
+}
+
+function matchesEventCategory(event, selectedCategory) {
+  if (selectedCategory === 'All') return true;
+  if (selectedCategory === 'Theatre') return event.category === 'Theatre & Comedy' && event.type === 'Theatre';
+  if (selectedCategory === 'Comedy') return event.category === 'Theatre & Comedy' && event.type === 'Comedy';
+  return event.category === selectedCategory;
+}
+
+function updateCategoryFilter(value, setFilters, setLocationSearch) {
+  setFilters((current) => ({ ...current, category: value }));
+  writeCategoryToUrl(value);
+  setLocationSearch(window.location.search);
+}
+
+function writeCategoryToUrl(value) {
+  const params = new URLSearchParams(window.location.search);
+  params.delete('view');
+  if (value === 'All') {
+    params.delete('category');
+  } else {
+    params.set('category', slugForCategory(value));
+  }
+
+  const nextSearch = params.toString();
+  window.history.pushState({}, '', `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`);
+}
+
+function readCategoryFromUrl() {
+  const slug = new URLSearchParams(window.location.search).get('category');
+  if (!slug) return 'All';
+  return categoryFromSlug(slug);
+}
+
+function shouldRevealCategoriesFromUrl() {
+  return new URLSearchParams(window.location.search).get('view') === 'categories';
+}
+
+function isCategoryRouteActive() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') === 'categories' || params.has('category');
+}
+
+function slugForCategory(value) {
+  const option = categoryOptions.find((item) => item.value === value);
+  return option?.slug || String(value).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+function categoryFromSlug(slug) {
+  const normalized = String(slug).trim().toLowerCase();
+  const option = categoryOptions.find((item) => item.slug === normalized);
+  if (option) return option.value;
+  return normalized;
 }
 
 function formatOption(label, value) {

@@ -1,0 +1,45 @@
+graph TD
+    subgraph App Shell & Router
+        App["App.jsx (Main Router & State)"]
+        Routes["app/routes.js (Route Resolver)"]
+        Nav["app/navigation.js (Menu Config)"]
+    end
+
+    subgraph Storage & Data
+        Storage["storage/prototypeStorage.js (localStorage Vault)"]
+        DataEvents["data/events.js (Events Data)"]
+        DataListings["data/matchDetails.js (Listings & Profiles)"]
+        Utils["utils/ticketLocation.js (Venue Formatter)"]
+    end
+
+    subgraph Shared UI Layout
+        Header["components/common/GlobalHeader.jsx"]
+        BrandLogo["features/auth/BrandLogo.jsx"]
+        NotFound["components/common/NotFoundPage.jsx"]
+    end
+
+    subgraph Feature Modules
+        Landing["features/home/LandingPage.jsx"]
+        Marketplace["features/events/MarketplacePage.jsx"]
+        EventDetail["features/events/EventDetailsPage.jsx"]
+        Checkout["features/checkout/CheckoutPage.jsx"]
+        OrderConfirm["features/checkout/OrderConfirmationPage.jsx"]
+        SellForm["features/selling/SellPage.jsx"]
+        Dashboard["features/account/SellingDashboardPage.jsx"]
+        SellerProfile["features/sellers/SellerProfilePage.jsx"]
+        MyTickets["features/tickets/MyTicketsPage.jsx"]
+        AuthPage["features/auth/AuthPage.jsx"]
+        ProfilePage["features/account/ProfilePage.jsx"]
+    end
+
+    App --> Routes
+    App --> Storage
+    App --> Header
+    Header --> BrandLogo
+    App --> Landing
+    App --> Marketplace
+    App --> EventDetail
+    App --> Checkout
+    App --> SellForm
+    App --> Dashboard
+    App --> SellerProfile

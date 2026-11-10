@@ -81,7 +81,7 @@ export default function GlobalHeader({
 
   const topNavActions = {
     marketplace: onNavigateToEvents || onNavigateToMarketplace,
-    categories: onNavigateToCategories || (() => pushSpaRoute('/events#categories')),
+    categories: onNavigateToCategories || (() => pushSpaRoute('/events?view=categories')),
     sell: onNavigateToSell,
     stubs: onNavigateToStubs,
   };
@@ -350,7 +350,7 @@ export default function GlobalHeader({
         </form>
       )}
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#F4F3EE]/10 bg-[#050606]/96 px-2 py-2 text-[11px] font-black text-[#A4AAA6] backdrop-blur xl:hidden">
-        <button onClick={onNavigateToMarketplace} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Discover</button>
+        <button onClick={onNavigateToCategories || (() => pushSpaRoute('/events?view=categories'))} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Categories</button>
         <button onClick={onNavigateToEvents || onNavigateToMarketplace} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Events</button>
         <button onClick={onNavigateToSell} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Sell</button>
         <button onClick={onNavigateToStubs} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">My Tickets</button>

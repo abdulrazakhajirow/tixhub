@@ -1,0 +1,21 @@
+stateDiagram-v2
+    [*] --> BrowseLanding: Visit TixHub
+    BrowseLanding --> BrowseMarketplace: Search or Select Category
+    BrowseMarketplace --> SelectEvent: Click Event Card
+    SelectEvent --> ViewSeatingMap: Inspect Stadium/Venue Map
+    ViewSeatingMap --> SelectListing: Choose Seat & Price
+    SelectListing --> GuestCheckout: Continue to Checkout
+    GuestCheckout --> EnterBuyerDetails: Fill Name, Email, Phone
+    
+    state AuthCheck <<choice>>
+    EnterBuyerDetails --> AuthCheck: Submit Purchase
+    
+    AuthCheck --> AuthModal: Signed Out
+    AuthModal --> RestoredCheckout: Authenticate (completeAuth)
+    AuthCheck --> ProcessOrder: Signed In
+    RestoredCheckout --> ProcessOrder
+    
+    ProcessOrder --> GenerateReference: Generate TXH-CONF- Reference
+    GenerateReference --> SaveToMyTickets: Save Pass to localStorage
+    SaveToMyTickets --> ViewDigitalStub: View Ticket Barcode
+    ViewDigitalStub --> [*]
