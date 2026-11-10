@@ -17,6 +17,7 @@ import NotFoundPage from './components/common/NotFoundPage';
 import SupportPage from './features/support/SupportPage';
 import SellerProfilePage from './features/sellers/SellerProfilePage';
 import { getEventById } from './data/events';
+import { refreshSellers } from './api/catalog';
 import { pageFromPath, pages, pathForPage, protectedPages, routeEventId, routeSellerId } from './app/routes';
 import { readJson, readText, removeItem, storageKeys, writeJson, writeText } from './storage/prototypeStorage';
 
@@ -40,7 +41,7 @@ function readStoredCheckoutTicket() {
 
 function readPrototypeSession() {
   const session = readJson(storageKeys.authSession, null);
-  if (!session?.isLoggedIn || !session?.email || !session?.name) return null;
+  if (!session?.isLoggedIn || !session?.email || !session?.name || !session?.token) return null;
   return session;
 }
 
@@ -263,12 +264,14 @@ export default function App() {
     const session = {
       name: profile.name,
       email: profile.email,
+      token: profile.token,
+      sellerId: profile.sellerId,
       isLoggedIn: true,
-      prototype: true,
       createdAt: new Date().toISOString(),
     };
     writeJson(storageKeys.authSession, session);
     setUser(session);
+    refreshSellers();
     const nextPath = readText(storageKeys.authIntendedPath, '/my-tickets');
     const nextPathname = nextPath.split('?')[0].split('#')[0];
     removeItem(storageKeys.authIntendedPath);

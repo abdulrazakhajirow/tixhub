@@ -6,8 +6,8 @@ import {
   CreditCard,
   ShieldCheck,
 } from 'lucide-react';
-import { readList, removeItem, storageKeys, writeList, writeText } from '../../storage/prototypeStorage';
-import { legacySeatToDisplay } from '../../utils/ticketLocation';
+import { removeItem, storageKeys, writeText } from '../../storage/prototypeStorage';
+import { ordersApi } from '../../api/client';
 
 const defaultBuyer = {
   fullName: '',
@@ -47,7 +47,7 @@ export default function CheckoutPage({
   const [submitState, setSubmitState] = useState('idle');
   const [orderReference, setOrderReference] = useState('');
   const [ticketDetailsOpen, setTicketDetailsOpen] = useState(false);
-  const [hasSimulatedFailure, setHasSimulatedFailure] = useState(false);
+  const [purchaseError, setPurchaseError] = useState('');
 
   const order = useMemo(() => normalizeTicket(ticket), [ticket]);
   const allErrors = useMemo(() => validateCheckout(buyer, payment), [buyer, payment]);
@@ -94,19 +94,24 @@ export default function CheckoutPage({
       return;
     }
     setSubmitState('loading');
-    window.setTimeout(() => {
-      if (buyer.email.toLowerCase().includes('fail') && !hasSimulatedFailure) {
-        setHasSimulatedFailure(true);
+    setPurchaseError('');
+    // FR7: create the order in the database (pending -> confirmed, ticket marked Sold).
+    ordersApi.create({
+      ticketId: order.listingId,
+      buyerName: buyer.fullName,
+      buyerEmail: buyer.email,
+      buyerPhone: `${buyer.countryCode} ${buyer.phone}`,
+      cardNumber: payment.cardNumber,
+    })
+      .then(({ order: created }) => {
+        setOrderReference(created.orderReference);
+        setSubmitState('success');
+        removeItem(storageKeys.checkoutTicket);
+      })
+      .catch((error) => {
+        setPurchaseError(error.message);
         setSubmitState('error');
-        return;
-      }
-      const reference = `TXH-CONF-${Math.floor(1000 + Math.random() * 9000)}`;
-      setOrderReference(reference);
-      persistPurchasedTicket(order, reference);
-      setSubmitState('success');
-      removeItem(storageKeys.checkoutTicket);
-    }, 900);
-
+      });
   };
 
   const changeTicket = () => {
@@ -141,15 +146,15 @@ export default function CheckoutPage({
       <CheckoutShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth} onNavigateToSell={onNavigateToSell} onNavigateToStubs={onNavigateToStubs} onNavigateToDashboard={onNavigateToDashboard} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
         <main className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8">
           <div className="bg-[#101313] p-6 sm:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Prototype purchase complete</p>
-            <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">PROTOTYPE PURCHASE COMPLETE</h1>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Purchase complete</p>
+            <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">PURCHASE COMPLETE</h1>
             <div className="mt-7 grid gap-3 text-sm font-bold">
               <SummaryLine label="Order reference" value={orderReference} />
               <SummaryLine label="Event" value={order.matchTitle} />
               <SummaryLine label="Date and venue" value={`${order.date} · ${order.venue}`} />
               <SummaryLine label="Ticket" value={order.locationDisplay} />
               <SummaryLine label="Final total" value={`SAR ${order.total}`} strong />
-              <SummaryLine label="Transfer status" value="Prototype transfer pending review" />
+              <SummaryLine label="Transfer status" value="Payment confirmed · seller transfer pending" />
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button onClick={onNavigateToStubs} className="min-h-12 bg-[#68E6A0] px-5 text-sm font-black text-[#050606]">View My Tickets</button>
@@ -216,7 +221,7 @@ export default function CheckoutPage({
               {submitState === 'error' && (
                 <div className="mt-4 flex gap-3 bg-[#E87064]/10 p-4 text-sm font-bold text-[#F4F3EE]">
                   <AlertTriangle className="h-5 w-5 shrink-0 text-[#E87064]" />
-                  Prototype purchase failed. Your details are preserved. Retry when ready.
+                  {purchaseError || 'Purchase failed. Your details are preserved. Retry when ready.'}
                 </div>
               )}
             </Panel>
@@ -389,7 +394,7 @@ function OrderSummary({ order, submitState, disabled, disabledReason, onSubmit }
         disabled={disabled || submitState === 'loading'}
         className="mt-5 min-h-12 w-full bg-[#68E6A0] px-5 text-sm font-black text-[#050606] disabled:opacity-60"
       >
-        {submitState === 'loading' ? 'Processing prototype purchase...' : 'Complete Prototype Purchase'}
+        {submitState === 'loading' ? 'Processing purchase...' : 'Complete Purchase'}
       </button>
       {(disabled && submitState !== 'loading') && (
         <p className="mt-3 text-xs font-bold leading-5 text-[#F2B766]">{disabledReason}</p>
@@ -505,27 +510,3 @@ function getDisabledReason(errors) {
   return '';
 }
 
-function persistPurchasedTicket(order, reference) {
-  const records = readList(storageKeys.accountTickets);
-  const nextRecord = {
-    id: reference,
-    prototype: true,
-    status: 'Transfer pending',
-    match: order.matchTitle,
-    date: order.date,
-    kickoff: order.kickoff,
-    venue: order.venue,
-    seat: legacySeatToDisplay({ seat: order.locationDisplay }),
-    locationDisplay: order.locationDisplay,
-    quantity: order.quantity,
-    orderReference: reference,
-    total: order.total,
-    transferMethod: order.transferMethod,
-    seller: `${order.sellerName || order.sellerInitials} · Prototype seller`,
-    sellerId: order.sellerId,
-    purchaseDate: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-    breakdown: { ticket: order.ticketPrice, fee: order.fee },
-    nextStep: 'Prototype transfer pending review. TixHub would verify transfer readiness before exposing ticket access.',
-  };
-  writeList(storageKeys.accountTickets, [nextRecord, ...records.filter((record) => record.id !== reference)]);
-}

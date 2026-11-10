@@ -136,8 +136,20 @@ export const prototypeSellers = [
   },
 ];
 
+// "seller-current" means the signed-in user's own public seller profile.
+function resolveSellerId(sellerId) {
+  if (sellerId !== 'seller-current') return sellerId;
+  try {
+    const session = JSON.parse(window.localStorage.getItem('greenticket-auth-session-v1') || 'null');
+    return session?.sellerId || sellerId;
+  } catch {
+    return sellerId;
+  }
+}
+
 export function getSellerById(sellerId) {
-  return prototypeSellers.find((seller) => seller.id === sellerId) || null;
+  const id = resolveSellerId(sellerId);
+  return prototypeSellers.find((seller) => seller.id === id) || null;
 }
 
 export function getSellerForListing(listing = {}) {
@@ -145,6 +157,8 @@ export function getSellerForListing(listing = {}) {
 }
 
 export function getActiveListingsForSeller(sellerId) {
+  const seller = getSellerById(sellerId);
+  if (Array.isArray(seller?.activeListings)) return seller.activeListings;
   const primaryEvent = prototypeEvents[0];
   return prototypeListings
     .filter((listing) => listing.sellerId === sellerId)

@@ -10,11 +10,15 @@ import {
   X,
 } from 'lucide-react';
 import { prototypeEvents } from '../../data/events';
-import { readJson, readList, readText, removeItem, storageKeys, writeJson, writeList, writeText } from '../../storage/prototypeStorage';
+import { ticketsApi } from '../../api/client';
+import { readJson, readText, removeItem, storageKeys, writeJson, writeText } from '../../storage/prototypeStorage';
 import { eventKind, formatSellLocation, locationSchema } from '../../utils/ticketLocation';
 
+// Events come from the API (loaded at start-up into prototypeEvents).
+// range = smart price suggestion, cap = face value + 30% (FR4).
 const fixtures = prototypeEvents.map((event) => {
-  const [rangeMin, rangeMax] = event.marketRange.replace('SAR ', '').split('-').map((value) => Number(value));
+  const [rangeMin, rangeMax] = String(event.marketRange || '').replace('SAR ', '').split('-').map((value) => Number(value));
+  const hasRange = Number.isFinite(rangeMin) && Number.isFinite(rangeMax);
   return {
     id: event.id,
     homeTeam: event.title,
@@ -22,13 +26,17 @@ const fixtures = prototypeEvents.map((event) => {
     competition: event.category,
     title: event.title,
     date: event.date,
-    matchDate: prototypeDateToIso(event.date),
+    matchDate: event.isoDate || prototypeDateToIso(event.date),
     kickoff: event.kickoff,
     stadium: event.venueName,
     venue: `${event.venueName}, ${event.city}`,
     city: event.city,
     country: event.country,
-    range: [rangeMin, rangeMax],
+    range: hasRange ? [rangeMin, rangeMax] : null,
+    cap: event.resaleCap || (hasRange ? rangeMax : null),
+    suggested: event.suggestedPrice || null,
+    comparables: event.comparablePrices || [],
+    faceValue: event.faceValue || null,
   };
 });
 
@@ -73,7 +81,8 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
   const [query, setQuery] = useState('');
   const [errors, setErrors] = useState({});
   const [upload, setUpload] = useState({ status: 'idle', fileName: '', error: '' });
-  const [submission, setSubmission] = useState({ status: 'idle', reference: '' });
+  const [submission, setSubmission] = useState({ status: 'idle', reference: '', error: '' });
+  const ticketFileRef = useRef(null);
   const [draftNotice, setDraftNotice] = useState('');
   const [hasStoredDraft, setHasStoredDraft] = useState(() => Boolean(readText(storageKeys.sellDraft)));
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -144,6 +153,8 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
       stadium: fixture.stadium,
       city: fixture.city,
       country: fixture.country,
+      price: fixture.suggested ? String(fixture.suggested) : current.price,
+      originalPrice: current.originalPrice || (fixture.faceValue ? String(fixture.faceValue) : ''),
     }));
     setErrors((current) => ({ ...current, match: '' }));
   };
@@ -199,14 +210,13 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
       setUpload({ status: 'invalid', fileName: file.name, error: 'Use a PDF, JPG or PNG file.' });
       return;
     }
-    setUpload({ status: 'uploading', fileName: file.name, error: '' });
-    window.setTimeout(() => {
-      if (file.name.toLowerCase().includes('error')) {
-        setUpload({ status: 'error', fileName: file.name, error: 'Prototype upload failed. Retry or choose another file.' });
-        return;
-      }
-      setUpload({ status: 'ready', fileName: file.name, error: '' });
-    }, 700);
+    if (file.size > 5 * 1024 * 1024) {
+      setUpload({ status: 'invalid', fileName: file.name, error: 'The file must be 5 MB or smaller.' });
+      return;
+    }
+    // The file is kept in memory and sent to the server with the listing.
+    ticketFileRef.current = file;
+    setUpload({ status: 'ready', fileName: file.name, error: '' });
   };
 
   const retryUpload = () => {
@@ -217,18 +227,17 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
     }, 700);
   };
 
+  // FR3: send the listing (and ticket file) to POST /api/tickets.
   const submitListing = () => {
-    setSubmission({ status: 'loading', reference: '' });
-    window.setTimeout(() => {
-      if (form.section.toLowerCase() === 'error') {
-        setSubmission({ status: 'error', reference: '' });
-        return;
-      }
-      const reference = `TXH-LIST-${Math.floor(1000 + Math.random() * 9000)}`;
-      persistSubmittedListing(form, pricing, reference);
-      setSubmission({ status: 'success', reference });
-      removeItem(storageKeys.sellDraft);
-    }, 800);
+    setSubmission({ status: 'loading', reference: '', error: '' });
+    ticketsApi.create(buildListingFormData(form, ticketFileRef.current))
+      .then(({ listing }) => {
+        setSubmission({ status: 'success', reference: listing.reference, error: '' });
+        removeItem(storageKeys.sellDraft);
+      })
+      .catch((error) => {
+        setSubmission({ status: 'error', reference: '', error: error.message });
+      });
   };
 
   if (submission.status === 'success') {
@@ -236,14 +245,14 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
       <SellShell user={user} onLogout={onLogout} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToAuth={onNavigateToAuth} onNavigateToDashboard={onNavigateToDashboard} onNavigateToStubs={onNavigateToStubs} onNavigateToProfile={onNavigateToProfile} onNavigateToSettings={onNavigateToSettings} onNavigateToReview={onNavigateToReview} onSearchSubmit={onSearchSubmit}>
         <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
           <div className="bg-[#101313] p-6 sm:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Listing submitted for review.</p>
-            <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">LISTING SUBMITTED FOR REVIEW.</h1>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Listing is live.</p>
+            <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">LISTING PUBLISHED.</h1>
             <div className="mt-6 grid gap-3 text-sm font-bold text-[#A4AAA6]">
               <SummaryLine label="Reference" value={submission.reference} />
               <SummaryLine label="Event" value={matchTitle(form)} />
               <SummaryLine label="Ticket" value={formatSellLocation(form)} />
               <SummaryLine label="Entered price" value={`SAR ${pricing.price}`} />
-              <SummaryLine label="Review status" value="Verification pending" />
+              <SummaryLine label="Status" value="Active · passed automated checks" />
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <button
@@ -373,7 +382,7 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
               disabled={actionDisabled}
               className="min-h-12 bg-[#68E6A0] px-4 text-sm font-black text-[#050606] disabled:opacity-60"
             >
-              {step === 4 ? 'SUBMIT FOR REVIEW' : 'Continue'}
+              {step === 4 ? 'PUBLISH LISTING' : 'Continue'}
             </button>
           </div>
         </div>
@@ -391,7 +400,7 @@ export default function SellPage({ user, onNavigateToMarketplace, onNavigateToAu
             disabled={actionDisabled}
             className="min-h-12 bg-[#68E6A0] px-6 text-sm font-black text-[#050606] disabled:opacity-60"
           >
-            {step === 4 ? (submission.status === 'loading' ? 'Submitting...' : 'SUBMIT LISTING FOR REVIEW') : 'Continue'}
+            {step === 4 ? (submission.status === 'loading' ? 'Submitting...' : 'PUBLISH LISTING') : 'Continue'}
           </button>
         </div>
       </main>
@@ -664,7 +673,7 @@ function VerifyTicketStep({ upload, handleFile, uploadInputRef, setUpload, retry
 
 function PriceStep({ form, updateForm, selectedFixture, pricing, errors, priceInputRef }) {
   const range = selectedFixture?.range;
-  const cap = range?.[1];
+  const cap = selectedFixture?.cap;
   const price = Number(form.price);
   const capError = cap && price > cap
     ? `Your asking price of SAR ${price} exceeds the permitted maximum of SAR ${cap}. Reduce the price to continue.`
@@ -694,8 +703,8 @@ function PriceStep({ form, updateForm, selectedFixture, pricing, errors, priceIn
       </label>
       {range ? (
         <div className="bg-[#050606] p-4">
-          <p className="text-sm font-black text-[#F4F3EE]">Suggested prototype range: SAR {range[0]}–{range[1]}</p>
-          <p className="mt-1 text-xs font-semibold text-[#A4AAA6]">Based on comparable prototype listings for this event and section.</p>
+          <p className="text-sm font-black text-[#F4F3EE]">Suggested price: SAR {selectedFixture.suggested || range[0]} · range SAR {range[0]}–{range[1]}</p>
+          <p className="mt-1 text-xs font-semibold text-[#A4AAA6]">Based on recent sales and current demand for this event. Maximum allowed: SAR {cap} (face value + 30%).</p>
           <div className="mt-4 grid grid-cols-3 text-center text-xs font-black">
             {['Below range', 'Fair range', 'Above range'].map((item) => (
               <span key={item} className={`py-2 ${position === item ? 'bg-[#68E6A0] text-[#050606]' : 'bg-[#101313] text-[#A4AAA6]'}`}>{item}</span>
@@ -716,7 +725,7 @@ function PriceStep({ form, updateForm, selectedFixture, pricing, errors, priceIn
         <SummaryLine label="Buyer total" value={`SAR ${pricing.total}`} />
         <SummaryLine label="Seller receives" value={`SAR ${pricing.sellerReceives}`} />
       </div>
-      {range && <div className="bg-[#050606] p-4 text-sm font-semibold text-[#A4AAA6]">Similar prototype listings: SAR 525 · SAR 540 · SAR 560</div>}
+      {range && selectedFixture.comparables?.length > 0 && <div className="bg-[#050606] p-4 text-sm font-semibold text-[#A4AAA6]">Similar listings: {selectedFixture.comparables.map((value) => `SAR ${value}`).join(' · ')}</div>}
     </div>
   );
 }
@@ -727,7 +736,7 @@ function ReviewStep({ form, upload, pricing, errors, updateForm, setStep, submis
       {submission.status === 'error' && (
         <div className="flex gap-3 bg-[#E87064]/10 p-4 text-sm font-bold text-[#F4F3EE]">
           <AlertTriangle className="h-5 w-5 text-[#E87064]" />
-          Prototype submission failed. Retry after checking your details.
+          {submission.error || 'Submission failed. Retry after checking your details.'}
         </div>
       )}
       <div className="grid gap-3 bg-[#050606] p-4 text-sm font-bold">
@@ -904,23 +913,31 @@ function normalize(value) {
   return String(value).trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function persistSubmittedListing(form, pricing, reference) {
-  const records = readList(storageKeys.accountListings);
-  const nextRecord = {
-    id: reference,
-    prototype: true,
-    status: 'Submitted for review',
-    match: matchTitle(form),
-    date: `${form.matchDate} at ${form.kickoff}`,
-    venue: `${form.stadium}, ${form.city}`,
-    seat: formatSellLocation(form),
-    quantity: form.quantity,
-    askingPrice: pricing.price,
-    proceeds: pricing.sellerReceives,
-    reference,
-    lastUpdated: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-  };
-  writeList(storageKeys.accountListings, [nextRecord, ...records.filter((record) => record.id !== reference)]);
+function buildListingFormData(form, file) {
+  const data = new FormData();
+  if (form.fixtureId) data.append('eventId', form.fixtureId);
+  // Used only when the seller typed in an event that is not in the catalogue yet.
+  data.append('title', form.homeTeam);
+  data.append('category', form.competition || 'Sports');
+  data.append('type', form.awayTeam || '');
+  data.append('eventDate', form.matchDate);
+  data.append('kickoff', form.kickoff);
+  data.append('venueName', form.stadium);
+  data.append('city', form.city);
+  data.append('country', form.country);
+  data.append('stand', form.stand || '');
+  data.append('section', form.section || '');
+  data.append('row', form.row || '');
+  data.append('seatStart', form.seatStart || '');
+  data.append('seatEnd', form.seatEnd || '');
+  data.append('quantity', form.quantity);
+  data.append('transferType', form.format || 'Mobile transfer');
+  data.append('originalPrice', form.originalPrice || '');
+  data.append('price', form.price);
+  data.append('locationDisplay', formatSellLocation(form));
+  data.append('location', JSON.stringify({ stand: form.stand, section: form.section, row: form.row, seatStart: form.seatStart, seatEnd: form.seatEnd, restrictions: form.restrictions }));
+  if (file) data.append('ticketFile', file);
+  return data;
 }
 
 function validateStep(step, form, upload, selectedFixture) {
@@ -947,7 +964,7 @@ function validateStep(step, form, upload, selectedFixture) {
   if (step === 3) {
     const price = Number(form.price);
     if (!Number.isFinite(price) || price <= 0) errors.price = 'Enter a valid SAR price.';
-    const cap = selectedFixture?.range?.[1];
+    const cap = selectedFixture?.cap;
     if (Number.isFinite(price) && cap && price > cap) {
       errors.price = `Your asking price of SAR ${price} exceeds the permitted maximum of SAR ${cap}. Reduce the price to continue.`;
     }

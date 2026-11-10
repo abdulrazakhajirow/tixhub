@@ -1,6 +1,6 @@
 {
   "name": "greenticket",
-  "description": "Frontend-only university prototype for a general live-event ticket marketplace.",
+  "description": "TixHub ticket resale marketplace - React frontend (backend in server/).",
   "private": true,
   "version": "0.0.0",
   "type": "module",

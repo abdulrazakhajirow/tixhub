@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import GlobalHeader from '../../components/common/GlobalHeader';
 import {
   AlertTriangle,
@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { readJson, readList, readText, removeItem, storageKeys, writeJson } from '../../storage/prototypeStorage';
 import { formatSellLocation, legacySeatToDisplay } from '../../utils/ticketLocation';
+import { ordersApi, ticketsApi } from '../../api/client';
+import { isApiMode } from '../../api/catalog';
 
 const sampleTickets = [
   {
@@ -107,6 +109,7 @@ export default function SellingDashboardPage({
   onNavigateToReview,
   onSearchSubmit,
   onLogout,
+  onNavigateToPath,
 }) {
   const [activeTab, setActiveTab] = useState(() => {
     const preferredTab = readText(storageKeys.accountPreferredTab);
@@ -122,9 +125,45 @@ export default function SellingDashboardPage({
   const [openMenuId, setOpenMenuId] = useState('');
   const [expandedCardId, setExpandedCardId] = useState('');
   const [showAllListings, setShowAllListings] = useState(false);
-  const [loadState, setLoadState] = useState(() => readText(storageKeys.accountForceError) === 'true' ? 'error' : 'ready');
+  const [loadState, setLoadState] = useState('loading');
+  const [accountData, setAccountData] = useState({ tickets: [], listings: [], showSamples: false });
+  const [actionMessage, setActionMessage] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const accountData = useMemo(() => loadAccountData(), []);
+  // Load the user's orders ("My Tickets") and listings ("My Listings") from the API.
+  useEffect(() => {
+    let cancelled = false;
+    setLoadState('loading');
+    loadAccountData()
+      .then((data) => {
+        if (cancelled) return;
+        setAccountData(data);
+        setLoadState('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setLoadState('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
+
+  const reload = () => setReloadKey((current) => current + 1);
+
+  const confirmReceived = (ticket) => {
+    setOpenMenuId('');
+    ordersApi.setStatus(ticket.orderReference, 'delivered')
+      .then(() => {
+        setActionMessage(`Order ${ticket.orderReference} marked as received. You can now rate the seller.`);
+        reload();
+      })
+      .catch((error) => setActionMessage(error.message));
+  };
+
+  const rateSeller = (ticket) => {
+    setOpenMenuId('');
+    onNavigateToPath?.(`/review?order=${encodeURIComponent(ticket.orderReference)}`);
+  };
   const showSamples = accountData.showSamples;
   const storedListings = accountData.listings.filter((listing) => !withdrawnIds.includes(listing.id));
   const tickets = [...accountData.tickets, ...(showSamples ? sampleTickets : [])];
@@ -152,9 +191,8 @@ export default function SellingDashboardPage({
   }, []);
 
   const retryLoad = () => {
-    setLoadState('loading');
     removeItem(storageKeys.accountForceError);
-    window.setTimeout(() => setLoadState('ready'), 500);
+    reload();
   };
 
   return (
@@ -235,6 +273,9 @@ export default function SellingDashboardPage({
           </div>
         </section>
 
+        {actionMessage && (
+          <p role="status" className="mt-6 bg-[#101313] px-4 py-3 text-sm font-bold text-[#68E6A0]">{actionMessage}</p>
+        )}
         {loadState === 'loading' && <StatePanel icon={<Loader2 className="h-5 w-5 animate-spin" />} title="Loading account records..." />}
         {loadState === 'error' && <StatePanel icon={<AlertTriangle className="h-5 w-5" />} title="Account records could not load." action="Retry" onAction={retryLoad} />}
 
@@ -255,6 +296,8 @@ export default function SellingDashboardPage({
                     setOpenMenuId('');
                     setDetail({ type: 'ticket', record: ticket });
                   }}
+                  onConfirmReceived={() => confirmReceived(ticket)}
+                  onRateSeller={() => rateSeller(ticket)}
                 />
               ))
             )}
@@ -302,8 +345,18 @@ export default function SellingDashboardPage({
           listing={withdrawTarget}
           onCancel={() => setWithdrawTarget(null)}
           onConfirm={() => {
-            setWithdrawnIds((current) => [...current, withdrawTarget.id]);
+            const target = withdrawTarget;
             setWithdrawTarget(null);
+            if (target.id === 'draft-local') {
+              setWithdrawnIds((current) => [...current, target.id]);
+              return;
+            }
+            ticketsApi.withdraw(target.id)
+              .then(() => {
+                setActionMessage(`Listing ${target.reference} withdrawn.`);
+                reload();
+              })
+              .catch((error) => setActionMessage(error.message));
           }}
         />
       )}
@@ -334,7 +387,7 @@ function TabButton({ id, activeTab, onClick, children }) {
   );
 }
 
-function TicketCard({ ticket, expanded, menuOpen, onToggleExpanded, onToggleMenu, onDetail }) {
+function TicketCard({ ticket, expanded, menuOpen, onToggleExpanded, onToggleMenu, onDetail, onConfirmReceived, onRateSeller }) {
   const explanation = statusExplanation(ticket.status);
   const isReady = ticket.status === 'Ready';
   return (
@@ -369,7 +422,13 @@ function TicketCard({ ticket, expanded, menuOpen, onToggleExpanded, onToggleMenu
             <p className="font-['Space_Grotesk'] text-3xl font-black text-[#F4F3EE]">SAR {ticket.total}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={onDetail} className="min-h-11 whitespace-nowrap bg-[#68E6A0] px-4 text-sm font-black text-[#050606]">{isReady ? 'Ticket details' : 'View order'}</button>
+            {ticket.canConfirmDelivery ? (
+              <button onClick={onConfirmReceived} className="min-h-11 whitespace-nowrap bg-[#68E6A0] px-4 text-sm font-black text-[#050606]">Confirm received</button>
+            ) : ticket.canReview ? (
+              <button onClick={onRateSeller} className="min-h-11 whitespace-nowrap bg-[#F2B766] px-4 text-sm font-black text-[#050606]">Rate seller</button>
+            ) : (
+              <button onClick={onDetail} className="min-h-11 whitespace-nowrap bg-[#68E6A0] px-4 text-sm font-black text-[#050606]">{isReady ? 'Ticket details' : 'View order'}</button>
+            )}
             <button onClick={onToggleMenu} aria-expanded={menuOpen} className="grid h-11 w-11 place-items-center border border-[#F4F3EE]/14 text-[#F4F3EE]" aria-label="More ticket actions">
               <MoreHorizontal className="h-5 w-5" />
             </button>
@@ -377,6 +436,8 @@ function TicketCard({ ticket, expanded, menuOpen, onToggleExpanded, onToggleMenu
           {menuOpen && (
             <div className="absolute right-5 top-[calc(100%-8px)] z-20 w-48 bg-[#050606] p-2 ring-1 ring-[#F4F3EE]/10">
               <button onClick={onDetail} className="min-h-10 w-full px-3 text-left text-sm font-bold text-[#F4F3EE]">Ticket details</button>
+              {ticket.canConfirmDelivery && <button onClick={onConfirmReceived} className="min-h-10 w-full px-3 text-left text-sm font-bold text-[#68E6A0]">Confirm ticket received</button>}
+              {ticket.canReview && <button onClick={onRateSeller} className="min-h-10 w-full px-3 text-left text-sm font-bold text-[#F2B766]">Rate seller</button>}
               <button onClick={onToggleMenu} className="min-h-10 w-full px-3 text-left text-sm font-bold text-[#F4F3EE]">Get help</button>
             </div>
           )}
@@ -642,12 +703,16 @@ function filterListings(listings, status, query) {
   });
 }
 
-function loadAccountData() {
-  return {
-    tickets: readList(storageKeys.accountTickets),
-    listings: [...readDraft(), ...readList(storageKeys.accountListings)],
-    showSamples: readText(storageKeys.accountShowSamples, 'true') !== 'false',
-  };
+async function loadAccountData() {
+  if (!isApiMode()) {
+    return {
+      tickets: readList(storageKeys.accountTickets),
+      listings: [...readDraft(), ...readList(storageKeys.accountListings)],
+      showSamples: readText(storageKeys.accountShowSamples, 'true') !== 'false',
+    };
+  }
+  const [{ orders }, { listings }] = await Promise.all([ordersApi.mine(), ticketsApi.mine()]);
+  return { tickets: orders, listings: [...readDraft(), ...listings], showSamples: false };
 }
 
 function readDraft() {

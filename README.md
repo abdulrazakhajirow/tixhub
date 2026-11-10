@@ -1,30 +1,64 @@
 # TixHub
 
-TixHub is a frontend-only university prototype for a general live-event ticket marketplace. It supports sports, concerts, festivals, theatre, comedy and other live events through local prototype data.
+TixHub is a ticket resale marketplace for sports and entertainment events in Saudi Arabia (Final Year Project).
+It has a **React frontend** (this folder) and a **Node.js/Express REST API with PostgreSQL** (`server/`).
 
-It does not implement backend services, real authentication, real payment processing, escrow, banking, ticket transfer, email delivery or live support.
+Real payment processing, escrow and real ticket transfer are out of scope: checkout accepts a test card.
 
 ## Tech Stack
 
-| Area | Tool |
+| Layer | Tool |
 | --- | --- |
-| UI | React 19 |
-| Build | Vite 8 |
-| Styling | Tailwind CSS 4 |
-| Icons | Lucide React |
-| Motion | Framer Motion |
-| Lint | Oxlint |
+| Frontend | React 19, Vite 8, Tailwind CSS 4, Framer Motion, Lucide icons |
+| Backend | Node.js, Express 4, JWT authentication, bcrypt password hashing, Multer uploads |
+| Database | PostgreSQL via Sequelize ORM (migrations + seed) |
 
-## Setup
+## How to run (2 terminals)
 
-```bash
-npm ci
-npm run dev
-npm run build
-npm run lint
+You need **Node.js 20+** and **PostgreSQL 14+** (pgAdmin is fine).
+
+**1. Create the database** (pgAdmin > Query Tool, or `psql`):
+
+```sql
+CREATE USER tixhub WITH PASSWORD 'tixhub123' CREATEDB;
+CREATE DATABASE tixhub OWNER tixhub;
 ```
 
-No environment variables are required. `.env.example` is included only to document that absence.
+**2. Start the backend** (terminal 1):
+
+```bash
+cd server
+cp .env.example .env        # Windows: copy .env.example .env
+npm install
+npm run db:migrate          # creates the 6 tables
+npm run db:seed             # loads events, sellers, listings and demo accounts
+npm run dev                 # API on http://localhost:5000/api
+```
+
+**3. Start the frontend** (terminal 2, project root):
+
+```bash
+npm install
+npm run dev                 # open http://localhost:5173
+```
+
+Vite forwards every `/api` request to the backend, so no extra settings are needed.
+
+**Demo accounts** (password `Password123`):
+
+| Email | Use it to show |
+| --- | --- |
+| `buyer@tixhub.test` | My Tickets, "Confirm received", "Rate seller" |
+| `demo@tixhub.test` | Seller with live listings (My Listings, withdraw) |
+| `alya.rahman@tixhub.test` | High-trust seller (Trust Score 99) |
+
+Or register a new account: every account can buy and sell.
+
+**Useful commands** (inside `server/`): `npm run db:reset` (rebuild and reseed), `npm test` (API tests, run on a fresh seed).
+
+**Using Supabase instead of local PostgreSQL:** paste the Supabase connection string into `DATABASE_URL` in `server/.env` and set `DATABASE_SSL=true`. Nothing else changes.
+
+See `docs/BACKEND_INTEGRATION.md` for the API endpoints, the Trust Score, demand and price formulas, and the test results.
 
 ## Routes
 
@@ -73,20 +107,17 @@ src/
 
 See `docs/ARCHITECTURE.md` for route, storage and scroll-behavior notes.
 
-## Prototype Persistence
+## Data and Persistence
 
-Prototype sessions, checkout selections, purchases, listings and sell drafts are stored in `localStorage` through `src/storage/prototypeStorage.js`. Existing key names are preserved for compatibility with previously created prototype records.
+Users, events, listings, orders, reviews and seller profiles are stored in PostgreSQL and read through the API (`src/api/client.js`).
+At start-up `src/api/catalog.js` loads events and sellers from the API into the shared data arrays used by the pages.
+If the API cannot be reached, the bundled prototype data in `src/data/` is shown instead so the UI still opens.
+`localStorage` now only holds the login token, the checkout selection, sell drafts and UI preferences.
 
-## Repository Hygiene
+## Limitations
 
-Generated build output, dependency folders, macOS metadata and QA screenshots are ignored. Keep verification screenshots outside the repository or attach them through the task/reporting channel.
-
-## Prototype Limitations
-
-- No backend API or database
-- No real authentication or password recovery
-- No real payment processing
-- No escrow, wallet, IBAN or banking logic
-- No real ticket transfer or QR/barcode delivery
-- No live notifications or live support service
-- Prototype imagery and records are for demonstration only
+- Payment is simulated (test card), with no real gateway or escrow
+- Ticket transfer is confirmed by the buyer or seller clicking "Confirm received", not by a ticketing provider
+- Ticket files are checked for type and size only; their authenticity is not verified
+- Profile and Settings pages still use local prototype data
+- No live notifications, email or live support

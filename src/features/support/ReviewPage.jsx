@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ordersApi, reviewsApi } from '../../api/client';
+import { refreshSellers } from '../../api/catalog';
+import { getSellerById } from '../../data/sellers';
 import GlobalHeader from '../../components/common/GlobalHeader';
 import BrandLogo from '../auth/BrandLogo';
 import {
@@ -30,6 +33,28 @@ export default function ReviewPage({
   const [selectedTags, setSelectedTags] = useState(['Ticket Scanned Successfully']);
   const [reviewText, setReviewText] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [order, setOrder] = useState(null);
+  const [loadState, setLoadState] = useState('loading');
+  const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [newTrustScore, setNewTrustScore] = useState(null);
+
+  // Find the delivered order to review: ?order=REF, otherwise the newest unreviewed one.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('order');
+    ordersApi.mine()
+      .then(({ orders }) => {
+        const match = requested
+          ? orders.find((item) => item.orderReference === requested)
+          : orders.find((item) => item.canReview);
+        setOrder(match || null);
+        setLoadState(match ? 'ready' : 'empty');
+      })
+      .catch(() => setLoadState('error'));
+  }, []);
+
+  const seller = order ? getSellerById(order.sellerId) : null;
+  const canSubmit = Boolean(order?.canReview) && !isSubmitting;
 
   const tagsList = [
     'Ticket Scanned Successfully',
@@ -45,9 +70,20 @@ export default function ReviewPage({
     }
   };
 
+  // FR8: save the review; the server recalculates the seller's Trust Score.
   const handleSubmit = (e) => {
     e.preventDefault();
-    setIsSubmitted(true);
+    if (!canSubmit) return;
+    setIsSubmitting(true);
+    setSubmitError('');
+    reviewsApi.create({ orderReference: order.orderReference, rating, tags: selectedTags, comment: reviewText })
+      .then(({ seller: updated }) => {
+        setNewTrustScore(updated.trustScore);
+        setIsSubmitted(true);
+        refreshSellers();
+      })
+      .catch((error) => setSubmitError(error.message))
+      .finally(() => setIsSubmitting(false));
   };
 
   return (
@@ -86,7 +122,7 @@ export default function ReviewPage({
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#68E6A0]/10 border border-[#68E6A0]/30 text-[#68E6A0] text-xs font-semibold">
               <CheckCircle className="w-3.5 h-3.5" />
-              <span>Event attended: Sound Valley Live</span>
+              <span>{order ? `Event attended: ${order.match}` : loadState === 'loading' ? 'Loading your order...' : 'No order selected'}</span>
             </div>
           </div>
 
@@ -104,23 +140,23 @@ export default function ReviewPage({
           <div className="bg-[#101313]/90 border border-[#F4F3EE]/10 rounded-2xl p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="w-11 h-11 rounded-full overflow-hidden border border-[#F4F3EE]/14 flex-shrink-0 shadow-md bg-[#143D36] flex items-center justify-center font-['Space_Grotesk'] text-sm font-black text-[#68E6A0]">
-                AR
+                {seller?.initials || '--'}
               </div>
               <div>
-                <h4 className="font-bold text-[#F4F3EE] text-sm sm:text-base">Tariq A.</h4>
+                <h4 className="font-bold text-[#F4F3EE] text-sm sm:text-base">{seller?.displayName || 'Seller'}</h4>
                 <div className="flex items-center gap-2 text-xs mt-0.5">
                   <span className="font-bold text-[#F2A623] flex items-center gap-1 font-mono">
-                    98% <Star className="w-3 h-3 fill-[#F2A623] text-[#F2A623] inline" />
+                    Trust {seller?.trustScore ?? 'new'} <Star className="w-3 h-3 fill-[#F2A623] text-[#F2A623] inline" />
                   </span>
                   <span className="text-[#A4AAA6]/70">•</span>
-                  <span className="text-[#A4AAA6]">184 transfers</span>
+                  <span className="text-[#A4AAA6]">{seller?.completedSales ?? 0} transfers</span>
                 </div>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => onNavigateToSellerProfile?.({ sellerId: 'seller-current', returnTo: '/review' })}
+              onClick={() => onNavigateToSellerProfile?.({ sellerId: order?.sellerId || 'seller-current', returnTo: '/review' })}
               className="text-[#68E6A0] text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 hover:text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]"
             >
               <span>View seller profile</span>
@@ -137,14 +173,23 @@ export default function ReviewPage({
               </div>
               <h3 className="font-['Space_Grotesk'] text-xl font-bold text-[#F4F3EE]">Review Submitted!</h3>
               <p className="text-xs text-[#A4AAA6] leading-relaxed max-w-sm mx-auto">
-                Thank you for helping maintain TixHub's marketplace trust standards. This prototype review is kept in the current frontend session.
+                Thank you for helping maintain TixHub's marketplace trust standards.
+                {newTrustScore !== null && ` ${seller?.displayName || 'The seller'}'s Trust Score is now ${newTrustScore}/100.`}
               </p>
               <button
-                onClick={() => setIsSubmitted(false)}
+                onClick={() => onNavigateBack?.('stubs')}
                 className="text-xs text-[#68E6A0] font-semibold hover:underline cursor-pointer pt-2"
               >
-                Edit your review
+                Back to My Tickets
               </button>
+            </div>
+          ) : loadState !== 'ready' || !order?.canReview ? (
+            <div className="bg-[#050606] rounded-2xl p-6 text-center text-sm text-[#A4AAA6]" role="status">
+              {loadState === 'loading' && 'Loading your orders...'}
+              {loadState === 'error' && 'Your orders could not be loaded. Check the server and try again.'}
+              {loadState === 'empty' && 'You have no delivered orders waiting for a review. Confirm a ticket as received in My Tickets first.'}
+              {loadState === 'ready' && order?.reviewed && 'You have already reviewed this order. Thank you!'}
+              {loadState === 'ready' && !order?.reviewed && !order?.canReview && 'You can rate the seller after you confirm the ticket was received in My Tickets.'}
             </div>
           ) : (
             /* Review Form */
@@ -224,11 +269,13 @@ export default function ReviewPage({
               </div>
 
               {/* 7. Submit Button */}
+              {submitError && <p role="alert" className="text-sm font-bold text-[#E87064]">{submitError}</p>}
               <button
                 type="submit"
+                disabled={!canSubmit}
                 className="w-full bg-[#68E6A0] hover:bg-[#059669] text-[#060e20] font-extrabold py-4 rounded-2xl shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all flex items-center justify-center gap-2 text-sm cursor-pointer active:scale-[0.98]"
               >
-                <span>Submit review</span>
+                <span>{isSubmitting ? 'Submitting...' : 'Submit review'}</span>
                 <Send className="w-4 h-4" />
               </button>
             </form>

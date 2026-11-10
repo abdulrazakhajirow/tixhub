@@ -436,6 +436,8 @@ function featuredEventImage(event) {
 
 function formatDemandLabel(demand) {
   if (demand === 'High') return 'High demand';
+  if (demand === 'Medium') return 'Medium demand';
+  if (demand === 'Low') return 'Low demand';
   return demand;
 }
 
@@ -565,7 +567,7 @@ function PriceDisplay({ price }) {
 }
 
 function DemandIndicator({ demand }) {
-  const tone = demand === 'High' ? 'text-[#68E6A0]' : demand === 'Limited' ? 'text-[#F2B766]' : 'text-[#A4AAA6]';
+  const tone = demand === 'High' ? 'text-[#68E6A0]' : demand === 'Medium' || demand === 'Limited' ? 'text-[#F2B766]' : 'text-[#A4AAA6]';
   return (
     <span className={`inline-flex items-center gap-2 text-sm font-black ${tone}`}>
       <TrendingUp className="h-4 w-4" />
@@ -634,9 +636,10 @@ function FilterDrawer({ open, onClose, filters, setFilters, onCategoryChange, on
 }
 
 function demandRank(demand) {
+  // Demand levels from the API: High / Medium / Low (FR5).
   if (demand === 'High') return 3;
-  if (demand === 'Rising') return 2;
-  if (demand === 'Limited') return 1;
+  if (demand === 'Medium' || demand === 'Rising') return 2;
+  if (demand === 'Low' || demand === 'Limited') return 1;
   return 0;
 }
 

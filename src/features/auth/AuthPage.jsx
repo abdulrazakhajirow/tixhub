@@ -1,3 +1,4 @@
+import { authApi } from '../../api/client';
 import React, { useMemo, useRef, useState } from 'react';
 import BrandLogo from './BrandLogo';
 import {
@@ -8,7 +9,7 @@ import {
   EyeOff,
   Loader2,
 } from 'lucide-react';
-import { readList, readText, removeItem, storageKeys, writeList } from '../../storage/prototypeStorage';
+import { readText, removeItem, storageKeys } from '../../storage/prototypeStorage';
 
 const initialLogin = {
   email: '',
@@ -74,33 +75,27 @@ export default function AuthPage({
 
     setSubmitState('loading');
     setFormError('');
-    window.setTimeout(() => {
-      const email = String(form.email).toLowerCase();
-      if (email.includes('network') || email.includes('temporary')) {
-        setSubmitState('error');
-        setFormError('Temporary connection problem. Retry without re-entering your details.');
-        return;
-      }
-      if (!isRegister && (email.includes('wrong') || form.password === 'wrongpass1')) {
-        setSubmitState('error');
-        setFormError("We couldn't log you in with those details. Check your email and password and try again.");
-        return;
-      }
-      if (isRegister && accountExists(email)) {
-        setSubmitState('error');
-        setFormError('An account using this email may already exist. Try logging in or use another email.');
-        return;
-      }
+    const email = String(form.email).trim().toLowerCase();
+    const request = isRegister
+      ? authApi.register({
+        fullName: register.fullName.trim(),
+        email,
+        phone: `${register.countryCode.trim()} ${register.phone.trim()}`,
+        password: register.password,
+      })
+      : authApi.login(email, login.password);
 
-      if (isRegister) storePrototypeAccount(register);
-      setSubmitState('success');
-      window.setTimeout(() => {
-        onAuthenticated?.({
-          name: isRegister ? register.fullName.trim() : prototypeNameForEmail(login.email),
-          email: form.email.trim().toLowerCase(),
-        });
-      }, 550);
-    }, 750);
+    request
+      .then(({ token, user }) => {
+        setSubmitState('success');
+        window.setTimeout(() => {
+          onAuthenticated?.({ name: user.name, email: user.email, token, sellerId: user.sellerId });
+        }, 550);
+      })
+      .catch((error) => {
+        setSubmitState('error');
+        setFormError(error.message);
+      });
   };
 
   const retry = () => {
@@ -329,26 +324,4 @@ function validateRegister(form) {
 
 function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function accountExists(email) {
-  if (String(email).includes('existing')) return true;
-  return readList(storageKeys.authAccounts).some((account) => account.email === email);
-}
-
-function storePrototypeAccount(form) {
-  const safeAccounts = readList(storageKeys.authAccounts);
-  const next = {
-    name: form.fullName.trim(),
-    email: form.email.trim().toLowerCase(),
-    phone: `${form.countryCode.trim()} ${form.phone.trim()}`,
-    prototype: true,
-    createdAt: new Date().toISOString(),
-  };
-  writeList(storageKeys.authAccounts, [next, ...safeAccounts.filter((account) => account.email !== next.email)]);
-}
-
-function prototypeNameForEmail(email) {
-  const account = readList(storageKeys.authAccounts).find((item) => item.email === String(email).trim().toLowerCase());
-  return account?.name || 'Noura Almasri';
 }

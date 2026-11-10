@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { getEventById } from '../../data/events';
+import { loadEventListings } from '../../api/catalog';
 import { prototypeListings, prototypeMatch, stadiumSections } from '../../data/matchDetails';
 import { getSellerForListing } from '../../data/sellers';
 import { eventKind, formatListingLocation, locationSchema } from '../../utils/ticketLocation';
@@ -59,12 +60,30 @@ export default function EventDetailsPage({
   const [showAllListings, setShowAllListings] = useState(false);
   const [expandedSellerId, setExpandedSellerId] = useState('');
 
+  const [listingsVersion, setListingsVersion] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Load this event's active listings (with seller Trust Scores) from the API.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setStatus(event ? 'ready' : 'error');
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [event, matchId]);
+    let cancelled = false;
+    if (!event) {
+      setStatus('error');
+      return undefined;
+    }
+    setStatus('loading');
+    loadEventListings(event.id)
+      .then(() => {
+        if (cancelled) return;
+        setListingsVersion((current) => current + 1);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [event, matchId, reloadKey]);
 
   useEffect(() => {
     if (selectedSection !== 'All') {
@@ -110,7 +129,7 @@ export default function EventDetailsPage({
     });
 
     return result;
-  }, [filters, sort]);
+  }, [filters, sort, listingsVersion]);
 
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([key, value]) => {
@@ -182,7 +201,7 @@ export default function EventDetailsPage({
         <FixtureHeader event={event} onBack={onNavigateToMarketplace} />
 
         {status === 'loading' && <SeatMarketSkeleton />}
-        {status === 'error' && <SeatMarketError onRetry={() => setStatus('ready')} onBack={onNavigateToMarketplace} />}
+        {status === 'error' && <SeatMarketError onRetry={() => setReloadKey((current) => current + 1)} onBack={onNavigateToMarketplace} />}
         {status === 'ready' && (
           <>
             <MobileSectionControl

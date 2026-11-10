@@ -82,7 +82,7 @@ export default function SellerProfilePage({
             <AlertCircle className="mx-auto h-12 w-12 text-[#F2B766]" />
             <h1 className="mt-4 font-['Space_Grotesk'] text-3xl font-black">Seller Profile Not Found</h1>
             <p className="mt-3 text-sm font-semibold text-[#A4AAA6]">
-              The seller reference <code className="text-[#68E6A0]">{sellerId || 'unknown'}</code> does not exist in the active prototype registry.
+              The seller reference <code className="text-[#68E6A0]">{sellerId || 'unknown'}</code> does not exist in the seller registry.
             </p>
             <button
               onClick={handleReturn}
@@ -133,7 +133,7 @@ export default function SellerProfilePage({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Public Seller Profile</span>
-                <span className="rounded-full bg-[#68E6A0]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#68E6A0]">Prototype Data</span>
+                <span className="rounded-full bg-[#68E6A0]/15 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#68E6A0]">Trust Score {seller.trustScore ?? "New"}</span>
               </div>
               <h1 className="mt-2 font-['Space_Grotesk'] text-4xl font-black leading-none text-[#F4F3EE] sm:text-5xl">{seller.displayName}</h1>
               <p className="mt-2 text-sm font-semibold text-[#A4AAA6]">{seller.trustExplanation}</p>
@@ -141,7 +141,7 @@ export default function SellerProfilePage({
               <div className="mt-4 flex flex-wrap gap-2 text-xs font-black uppercase tracking-[0.12em] text-[#A4AAA6]">
                 <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#68E6A0]/24 px-3 text-[#68E6A0]"><BadgeCheck className="h-3.5 w-3.5" />{seller.identityStatus}</span>
                 <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#F4F3EE]/12 px-3"><Star className="h-3.5 w-3.5 fill-[#F2B766] text-[#F2B766]" />{typeof seller.rating === 'number' ? `${seller.rating.toFixed(1)} out of 5` : 'No rating yet'}</span>
-                <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#F4F3EE]/12 px-3"><Ticket className="h-3.5 w-3.5 text-[#68E6A0]" />{seller.completedSales} prototype sales</span>
+                <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#F4F3EE]/12 px-3"><Ticket className="h-3.5 w-3.5 text-[#68E6A0]" />{seller.completedSales} completed sales</span>
                 <span className="inline-flex min-h-8 items-center gap-2 rounded-full border border-[#F4F3EE]/12 px-3"><Calendar className="h-3.5 w-3.5" />Joined {seller.memberSince || '2024'}</span>
               </div>
             </div>

@@ -1,6 +1,6 @@
 # Green Ticket Hub Architecture
 
-Green Ticket Hub is a frontend-only university prototype. It has no backend API, database, real authentication, real payment processing, escrow, ticket transfer, wallet, or live support service.
+TixHub is a React frontend connected to a Node.js/Express REST API and PostgreSQL database in `server/`. Authentication (JWT), listings, orders, reviews, Trust Score, demand and price suggestion are served by the API. Payment, escrow, real ticket transfer and live support remain out of scope. See `docs/BACKEND_INTEGRATION.md`.
 
 ## Source Boundaries
 
@@ -50,7 +50,7 @@ Legacy `/matches` routes remain compatibility aliases for the `/events` marketpl
 
 ## Persistence
 
-All local persistence goes through `src/storage/prototypeStorage.js`. Existing key names are preserved for compatibility with previously created prototype sessions, checkout selections, sell drafts, purchases and listings.
+Server data is accessed through `src/api/client.js`; `src/api/catalog.js` loads events and sellers at start-up. Browser-only state (login token, checkout selection, sell draft, UI preferences) goes through `src/storage/prototypeStorage.js`. Existing key names are preserved for compatibility with previously created prototype sessions, checkout selections, sell drafts, purchases and listings.
 
 ## Scroll Behavior
 
