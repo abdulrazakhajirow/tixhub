@@ -13,6 +13,16 @@ Real payment processing, escrow and real ticket transfer are out of scope: check
 | Backend | Node.js, Express 4, JWT authentication, bcrypt password hashing, Multer uploads |
 | Database | PostgreSQL via Sequelize ORM (migrations + seed) |
 
+## Quick setup (one click)
+
+Install **Node.js** and **PostgreSQL** first, then double-click:
+
+- macOS: `setup-mac.command` (if macOS blocks it: right-click → Open)
+- Windows: `setup-windows.bat`
+
+It creates the database, installs everything, loads the demo data and opens the website.
+After the first setup, start it again with the two `npm run dev` commands below.
+
 ## How to run (2 terminals)
 
 You need **Node.js 20+** and **PostgreSQL 14+** (pgAdmin is fine).
