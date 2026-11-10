@@ -10,6 +10,7 @@
     "db:migrate": "sequelize-cli db:migrate",
     "db:undo": "sequelize-cli db:migrate:undo:all",
     "db:seed": "node src/seed/seed.js",
+    "db:check": "node src/seed/checkDb.js",
     "db:reset": "sequelize-cli db:migrate:undo:all && sequelize-cli db:migrate && node src/seed/seed.js",
     "test": "node --test --test-concurrency=1 tests/api.test.js"
   },

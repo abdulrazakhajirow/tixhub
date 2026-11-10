@@ -54,6 +54,12 @@ Vite forwards every `/api` request to the backend, so no extra settings are need
 
 Or register a new account: every account can buy and sell.
 
+**Show the connection works (in the VS Code terminal):**
+
+- `npm run db:check` (inside `server/`) prints "Connected to PostgreSQL", the database name and the row count of every table.
+- `npm test` (inside `server/`) runs 9 API tests against the database.
+- `server/requests.http`: install the VS Code extension **REST Client**, start the API, then click **Send Request** on any request.
+
 **Useful commands** (inside `server/`): `npm run db:reset` (rebuild and reseed), `npm test` (API tests, run on a fresh seed).
 
 **Using Supabase instead of local PostgreSQL:** paste the Supabase connection string into `DATABASE_URL` in `server/.env` and set `DATABASE_SSL=true`. Nothing else changes.

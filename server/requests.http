@@ -1,0 +1,52 @@
+### TixHub API requests for VS Code
+### Install the "REST Client" extension (by Huachao Mao), start the API with `npm run dev`,
+### then click "Send Request" above any request below.
+
+@base = http://localhost:5000/api
+
+### 1. Health check: is the API running?
+GET {{base}}/health
+
+### 2. Events from PostgreSQL (with demand + price range)
+GET {{base}}/events
+
+### 3. Listings for one event (each shows the seller Trust Score)
+GET {{base}}/events/RF-JW-1024/tickets
+
+### 4. Demand indicator (FR5)
+GET {{base}}/events/RF-JW-1024/demand
+
+### 5. Smart price suggestion (FR4)
+GET {{base}}/events/RF-JW-1024/price-suggestion
+
+### 6. Seller Trust Score with breakdown (FR6)
+GET {{base}}/sellers/seller-ar/trust-score
+
+### 7. Search listings in Jeddah under SAR 300 (FR2)
+GET {{base}}/tickets?city=Jeddah&maxPrice=300
+
+### 8. Log in (FR1) - the token is saved for the next requests
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "buyer@tixhub.test",
+  "password": "Password123"
+}
+
+### 9. My orders (needs the token from request 8)
+GET {{base}}/orders/mine
+Authorization: Bearer {{login.response.body.token}}
+
+### 10. Protected route without a token -> 401 (security test)
+GET {{base}}/orders/mine
+
+### 11. Wrong password -> 401
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "buyer@tixhub.test",
+  "password": "wrongpass1"
+}
