@@ -15,6 +15,8 @@ import ProfilePage from './features/account/ProfilePage';
 import AccountSettingsPage from './features/account/AccountSettingsPage';
 import NotFoundPage from './components/common/NotFoundPage';
 import SupportPage from './features/support/SupportPage';
+import FeedbackPage from './features/feedback/FeedbackPage';
+import { MessageSquareHeart } from 'lucide-react';
 import SellerProfilePage from './features/sellers/SellerProfilePage';
 import { getEventById } from './data/events';
 import { refreshSellers } from './api/catalog';
@@ -205,7 +207,7 @@ export default function App() {
     }
     const resolvedPage = nextPage === 'match-detail' && ticketPayload?.id && !getEventById(ticketPayload.id) ? '404' : nextPage;
     const nextPath = pathForPage(nextPage, ticketPayload, currentMatchId);
-    if (nextPage === 'landing' || nextPage === 'matches' || nextPage === 'match-detail' || nextPage === 'sell' || nextPage === 'checkout' || nextPage === 'stubs' || nextPage === 'dashboard' || nextPage === 'profile' || nextPage === 'settings' || nextPage === 'review' || nextPage === 'support' || nextPage === pages.sellerProfile || nextPage === 'login' || nextPage === 'auth' || nextPage === 'register' || nextPage === 'forgot-password') {
+    if (nextPage === 'landing' || nextPage === 'matches' || nextPage === 'match-detail' || nextPage === 'sell' || nextPage === 'checkout' || nextPage === 'stubs' || nextPage === 'dashboard' || nextPage === 'profile' || nextPage === 'settings' || nextPage === 'review' || nextPage === 'support' || nextPage === pages.feedback || nextPage === pages.sellerProfile || nextPage === 'login' || nextPage === 'auth' || nextPage === 'register' || nextPage === 'forgot-password') {
       pushAppPath(nextPath, () => setCurrentPage(resolvedPage));
     } else {
       setCurrentPage(resolvedPage);
@@ -374,6 +376,19 @@ export default function App() {
       {currentPage === 'settings' && <AccountSettingsPage {...commonNavProps} />}
       {currentPage === 'review' && <ReviewPage {...commonNavProps} />}
       {currentPage === 'support' && <SupportPage {...commonNavProps} />}
+      {currentPage === pages.feedback && <FeedbackPage {...commonNavProps} />}
+
+      {/* Floating "Give feedback" button for testers (hidden on the feedback and login pages). */}
+      {![pages.feedback, pages.login, pages.register, pages.forgotPassword].includes(currentPage) && (
+        <button
+          type="button"
+          onClick={() => navigateTo(pages.feedback)}
+          className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-[#F2B766] px-4 py-3 text-sm font-black text-[#050606] shadow-lg shadow-black/40 hover:brightness-110 md:bottom-6"
+        >
+          <MessageSquareHeart className="h-4 w-4" />
+          Give feedback
+        </button>
+      )}
       {currentPage === pages.sellerProfile && (
         <SellerProfilePage
           sellerId={currentSellerId}

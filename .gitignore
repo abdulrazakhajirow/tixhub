@@ -27,3 +27,10 @@ dist-ssr
 
 # Screenshots (QA artifacts, not source)
 screenshots/
+tools/
+share-log.txt
+share-link.txt
+share-setup-log.txt
+setup-log.txt
+update-log.txt
+feedback-results.csv

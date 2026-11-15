@@ -214,3 +214,16 @@ test('Account: change password, then delete account', async () => {
   const after = await call('/auth/login', { method: 'POST', body: { email: me.data.account.email, password: 'Another123' } });
   assert.equal(after.status, 401, 'deleted account cannot log in');
 });
+
+test('Feedback form: questions, validation, and saving a response', async () => {
+  const { data } = await call('/feedback/questions');
+  assert.equal(data.questions.length, 10);
+  const missing = await call('/feedback', { method: 'POST', body: { overall: 5, ratings: {} } });
+  assert.equal(missing.status, 400, 'all questions must be answered');
+  const ratings = Object.fromEntries(data.questions.map((q) => [q.id, 4]));
+  const saved = await call('/feedback', { method: 'POST', body: { name: 'Tester', role: 'Student', device: 'Phone', tasksTried: ['Buy a ticket'], ratings, overall: 5, likedMost: 'Trust Score' } });
+  assert.equal(saved.status, 201);
+  const [rows] = await sequelize.query('SELECT COUNT(*)::int AS n FROM "Feedback" WHERE name = \'Tester\'');
+  assert.ok(rows[0].n >= 1);
+  await sequelize.query('DELETE FROM "Feedback" WHERE name = \'Tester\'');
+});

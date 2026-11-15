@@ -4,6 +4,8 @@ const { router: eventsRouter } = require('./routes/events');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
+// Behind the Vite proxy / Cloudflare tunnel, read the real visitor IP for rate limiting.
+app.set('trust proxy', true);
 
 app.use(cors({ origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',') }));
 app.use(express.json({ limit: '1mb' }));
@@ -18,6 +20,7 @@ app.use('/api/orders', require('./routes/orders'));
 app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/sellers', require('./routes/sellers'));
 app.use('/api/account', require('./routes/account'));
+app.use('/api/feedback', require('./routes/feedback'));
 
 app.use('/api', notFound);
 app.use(errorHandler);

@@ -15,6 +15,7 @@ const Ticket = require('./Ticket')(sequelize);
 const Order = require('./Order')(sequelize);
 const Review = require('./Review')(sequelize);
 const EmailMessage = require('./EmailMessage')(sequelize);
+const Feedback = require('./Feedback')(sequelize);
 
 // One account can buy and sell: every User has one SellerProfile.
 User.hasOne(SellerProfile, { foreignKey: 'userId', as: 'sellerProfile' });
@@ -44,4 +45,4 @@ Review.belongsTo(User, { foreignKey: 'buyerId', as: 'buyer' });
 User.hasMany(EmailMessage, { foreignKey: 'userId', as: 'emails' });
 EmailMessage.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
-module.exports = { sequelize, Sequelize, User, SellerProfile, Event, Ticket, Order, Review, EmailMessage };
+module.exports = { sequelize, Sequelize, User, SellerProfile, Event, Ticket, Order, Review, EmailMessage, Feedback };
