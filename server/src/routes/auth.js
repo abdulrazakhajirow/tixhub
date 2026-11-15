@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const { sequelize, User, SellerProfile } = require('../models');
 const { requireAuth, signToken } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../middleware/errorHandler');
+const { queueEmail } = require('../services/email');
 
 const router = express.Router();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -51,6 +52,7 @@ router.post('/register', asyncHandler(async (req, res) => {
     return { user: created, profile: sellerProfile };
   });
 
+  queueEmail(user, 'welcome');
   res.status(201).json({ token: signToken(user), user: sessionPayload(user, profile) });
 }));
 
@@ -58,7 +60,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
   const user = await User.scope('withPassword').findOne({ where: { email }, include: [{ model: SellerProfile, as: 'sellerProfile' }] });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+  if (!user || user.deletedAt || !(await bcrypt.compare(password, user.passwordHash))) {
     throw new ApiError(401, "We couldn't log you in with those details. Check your email and password and try again.");
   }
   res.json({ token: signToken(user), user: sessionPayload(user, user.sellerProfile) });

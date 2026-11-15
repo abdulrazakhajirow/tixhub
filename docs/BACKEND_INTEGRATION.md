@@ -171,3 +171,56 @@ The cap is enforced on the server (POST /api/tickets returns 400) as well as in 
 | Register + sell | New account → Sell → choose event → seat details → upload PDF → price (above cap rejected) → publish → appears in My Listings as Active | Pass |
 | Seller profile | /sellers/seller-ar shows Trust Score breakdown, reviews and live listings | Pass |
 | Withdraw | demo@tixhub.test → My Listings → Withdraw → status Withdrawn | Pass |
+
+## 9. Test run on the student's laptop (15 Nov 2026)
+
+Environment: Windows 11 laptop, Node.js 24.18, npm 11.16, PostgreSQL 18 (local), Vite dev server + Express API.
+
+### 9.1 Setup and automated tests (`setup-and-test-windows.bat`, log in `setup-log.txt`)
+
+| Step | Result |
+| --- | --- |
+| Database + user created | OK |
+| Migration (6 tables) | OK: `create-core-tables: migrated` |
+| Seed | Users=11, SellerProfiles=11, Events=7, Tickets=94, Orders=42, Reviews=9 |
+| `npm run db:check` | Connected to PostgreSQL, all 6 tables populated |
+| `npm test` | **9 / 9 passed**, 0 failed (3.0 s) |
+| Frontend build | OK (built in 1.45 s) |
+
+### 9.2 Integration tests through the running website (browser, http://localhost:5173 via Vite proxy)
+
+| # | Test | Result |
+| --- | --- | --- |
+| 1 | API health | Pass |
+| 2 | Events loaded from database | Pass (7 events) |
+| 3 | Event listings include seller Trust Score | Pass (7 listings) |
+| 4 | Search filter: Jeddah, max SAR 400 | Pass (21 results) |
+| 5 | Demand indicator | Pass (High, ratio 1.29) |
+| 6 | Price suggestion within cap | Pass (suggested SAR 452, range 429–475, cap 520) |
+| 7 | Protected route without login → 401 | Pass |
+| 8 | Wrong password rejected | Pass |
+| 9 | Register new account | Pass |
+| 10 | Duplicate email rejected (409) | Pass |
+| 11 | Seller login | Pass |
+| 12 | Listing above price cap rejected | Pass ("exceeds the permitted maximum of SAR 520") |
+| 13 | Create listing with PDF ticket file | Pass |
+| 14 | Seller cannot buy own listing | Pass |
+| 15 | Buyer purchases ticket (order confirmed) | Pass |
+| 16 | Sold ticket cannot be bought again | Pass |
+| 17 | Order appears in My Tickets | Pass |
+| 18 | Review blocked before delivery | Pass |
+| 19 | Buyer confirms ticket received | Pass |
+| 20 | Review saved after delivery | Pass |
+| 21 | Second review on same order rejected | Pass |
+| 22 | Seller withdraws listing | Pass |
+| 23 | Public seller profile with reviews | Pass (Trust 99) |
+
+**23 / 23 passed.**
+
+### 9.3 User-interface tests (clicked through the screens)
+
+| Scenario | Result |
+| --- | --- |
+| Log in as buyer@tixhub.test → My Tickets shows 2 orders from database | Pass |
+| Rate seller (5 stars + comment) → "Review Submitted", seller Trust Score shown (95) | Pass |
+| Events → Midnight Echoes Tour → Select Ticket → Checkout → test card → order TXH-CONF-814230, SAR 456 | Pass (order saved in database) |

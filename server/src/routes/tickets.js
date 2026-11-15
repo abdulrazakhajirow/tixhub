@@ -8,6 +8,7 @@ const { requireAuth } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../middleware/errorHandler');
 const { eventMarketStats, marketFee, resaleCap } = require('../services/marketStats');
 const { serializeListing, serializeMyListing, serializeEvent } = require('../services/serializers');
+const { queueEmail } = require('../services/email');
 
 const router = express.Router();
 
@@ -125,6 +126,7 @@ router.post('/', requireAuth, upload.single('ticketFile'), asyncHandler(async (r
   });
 
   const full = await Ticket.findByPk(ticket.id, { include: [{ model: Event, as: 'event' }, { model: SellerProfile, as: 'seller' }] });
+  queueEmail(req.user, 'listingLive', { reference: ticket.id, event: event.title, price, cap });
   res.status(201).json({
     listing: serializeMyListing(full),
     publicListing: serializeListing(full),

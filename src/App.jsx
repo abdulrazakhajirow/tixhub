@@ -311,8 +311,19 @@ export default function App() {
     pushAppPath('/', () => setCurrentPage('landing'));
   };
 
+  // Called by the Settings page after the profile is saved, so the header shows the new name.
+  const updateAccount = (account) => {
+    setUser((current) => {
+      const next = { ...current, name: account.name, email: account.email, avatarUrl: account.avatarUrl };
+      writeJson(storageKeys.authSession, next);
+      return next;
+    });
+    refreshSellers();
+  };
+
   const commonNavProps = {
     user,
+    onAccountUpdated: updateAccount,
     onNavigateToLanding: () => navigateTo('landing'),
     onNavigateToMarketplace: () => navigateTo('matches'),
     onNavigateToEvents: () => navigateTo('matches'),

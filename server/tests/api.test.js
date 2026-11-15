@@ -155,3 +155,62 @@ test('FR8 review only after delivery, only once, and it updates the Trust Score'
   const twice = await call('/reviews', { method: 'POST', body: { orderReference, rating: 5 }, token: buyerToken });
   assert.equal(twice.status, 409);
 });
+
+// ---------- Account, settings and email (added 15 Nov 2026) ----------
+const waitForEmail = async (token, kind) => {
+  for (let i = 0; i < 20; i += 1) {
+    const { data } = await call('/account/emails', { token });
+    const found = data.emails.find((email) => email.kind === kind);
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return null;
+};
+
+test('Account: profile is read from and saved to the database', async () => {
+  const me = await call('/account', { token: buyerToken });
+  assert.equal(me.status, 200);
+  assert.equal(me.data.account.name, 'Test Buyer');
+  assert.ok(me.data.recentOrders.length >= 1, 'recent orders come from the Orders table');
+
+  const updated = await call('/account', { method: 'PATCH', body: { fullName: 'Test Buyer Updated', phone: '+966 511111111' }, token: buyerToken });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.data.account.name, 'Test Buyer Updated');
+
+  const taken = await call('/account', { method: 'PATCH', body: { email: 'buyer@tixhub.test' }, token: buyerToken });
+  assert.equal(taken.status, 409, 'cannot take another user\'s email');
+});
+
+test('Account: notification setting and payment cards', async () => {
+  const off = await call('/account/settings', { method: 'PATCH', body: { notifyEmail: false }, token: buyerToken });
+  assert.equal(off.data.account.notifyEmail, false);
+  const on = await call('/account/settings', { method: 'PATCH', body: { notifyEmail: true }, token: buyerToken });
+  assert.equal(on.data.account.notifyEmail, true);
+  const cards = await call('/account/payment-cards', { token: buyerToken });
+  assert.ok(cards.data.cards.some((card) => card.last4 === '4242'), 'only last 4 digits are stored');
+});
+
+test('Emails: welcome, order, sale and review emails are created', async () => {
+  assert.ok(await waitForEmail(buyerToken, 'welcome'), 'welcome email after register');
+  assert.ok(await waitForEmail(buyerToken, 'orderConfirmed'), 'order confirmation to buyer');
+  assert.ok(await waitForEmail(buyerToken, 'orderDelivered'), 'rate-your-seller email');
+  assert.ok(await waitForEmail(sellerToken, 'ticketSold'), 'ticket sold email to seller');
+  assert.ok(await waitForEmail(sellerToken, 'newReview'), 'new review email to seller');
+  assert.ok(await waitForEmail(sellerToken, 'listingLive'), 'listing live email to seller');
+});
+
+test('Account: change password, then delete account', async () => {
+  const wrong = await call('/account/password', { method: 'PATCH', body: { currentPassword: 'nope12345', newPassword: 'Another123' }, token: buyerToken });
+  assert.equal(wrong.status, 400);
+  const changed = await call('/account/password', { method: 'PATCH', body: { currentPassword: 'Secret123', newPassword: 'Another123' }, token: buyerToken });
+  assert.equal(changed.status, 200);
+  assert.ok(await waitForEmail(buyerToken, 'passwordChanged'), 'security email');
+  const me = await call('/account', { token: buyerToken });
+  const relogin = await call('/auth/login', { method: 'POST', body: { email: me.data.account.email, password: 'Another123' } });
+  assert.equal(relogin.status, 200, 'new password works');
+
+  const del = await call('/account', { method: 'DELETE', body: { password: 'Another123' }, token: buyerToken });
+  assert.equal(del.status, 200);
+  const after = await call('/auth/login', { method: 'POST', body: { email: me.data.account.email, password: 'Another123' } });
+  assert.equal(after.status, 401, 'deleted account cannot log in');
+});

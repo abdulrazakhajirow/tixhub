@@ -5,6 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../middleware/errorHandler');
 const { refreshTrustScore } = require('../services/trustScore');
 const { serializeOrder } = require('../services/serializers');
+const { queueEmail } = require('../services/email');
 
 const router = express.Router();
 
@@ -57,7 +58,16 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     return order.id;
   });
 
-  res.status(201).json({ order: serializeOrder(await loadOrder({ id: orderId })) });
+  const created = await loadOrder({ id: orderId });
+  const view = serializeOrder(created);
+  queueEmail(req.user, 'orderConfirmed', {
+    reference: view.orderReference, event: view.match, date: `${view.date} · ${view.kickoff}`,
+    seat: view.seat, total: view.total, seller: created.ticket.seller.displayName,
+  });
+  queueEmail(created.ticket.seller.userId, 'ticketSold', {
+    reference: view.orderReference, event: view.match, seat: view.seat, price: created.ticketPrice, fee: created.fee,
+  });
+  res.status(201).json({ order: view });
 }));
 
 // GET /api/orders/mine  ("My Tickets")
@@ -104,7 +114,15 @@ router.patch('/:reference/status', requireAuth, asyncHandler(async (req, res) =>
     await refreshTrustScore(seller, { transaction });
   });
 
-  res.json({ order: serializeOrder(await loadOrder({ reference: req.params.reference })) });
+  const updated = await loadOrder({ reference: req.params.reference });
+  const view = serializeOrder(updated);
+  if (nextStatus === 'delivered') {
+    queueEmail(updated.buyerId, 'orderDelivered', { reference: view.orderReference, event: view.match });
+    queueEmail(updated.ticket.seller.userId, 'saleDelivered', { reference: view.orderReference, event: view.match, trustScore: updated.ticket.seller.trustScore });
+  } else {
+    queueEmail(updated.buyerId, 'orderCancelled', { reference: view.orderReference, event: view.match });
+  }
+  res.json({ order: view });
 }));
 
 module.exports = router;

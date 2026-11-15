@@ -15,7 +15,7 @@ async function requireAuth(req, res, next) {
     if (!token) return res.status(401).json({ message: 'Please log in to continue.' });
     const payload = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findByPk(payload.sub, { include: [{ model: SellerProfile, as: 'sellerProfile' }] });
-    if (!user) return res.status(401).json({ message: 'Account not found. Please log in again.' });
+    if (!user || user.deletedAt) return res.status(401).json({ message: 'Account not found. Please log in again.', code: 'SESSION_EXPIRED' });
     req.user = user;
     req.sellerProfile = user.sellerProfile;
     return next();

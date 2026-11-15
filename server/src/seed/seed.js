@@ -2,7 +2,8 @@
 // Run with:  npm run db:seed   (after npm run db:migrate)
 require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
 const bcrypt = require('bcryptjs');
-const { sequelize, User, SellerProfile, Event, Ticket, Order, Review } = require('../models');
+const { sequelize, User, SellerProfile, Event, Ticket, Order, Review, EmailMessage } = require('../models');
+const { templates } = require('../services/email');
 const { calculateTrustScore } = require('../services/trustScore');
 const { marketFee } = require('../services/marketStats');
 const data = require('./data');
@@ -31,7 +32,7 @@ function emailFor(seller) {
 
 async function main() {
   await sequelize.authenticate();
-  await sequelize.query('TRUNCATE "Reviews", "Orders", "Tickets", "Events", "SellerProfiles", "Users" RESTART IDENTITY CASCADE;');
+  await sequelize.query('TRUNCATE "EmailMessages", "Reviews", "Orders", "Tickets", "Events", "SellerProfiles", "Users" RESTART IDENTITY CASCADE;');
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   // 1. Users + SellerProfiles
@@ -173,8 +174,20 @@ async function main() {
     });
   }
 
-  const counts = await Promise.all([User.count(), SellerProfile.count(), Event.count(), Ticket.count(), Order.count(), Review.count()]);
-  console.log(`Seeded Users=${counts[0]} SellerProfiles=${counts[1]} Events=${counts[2]} Tickets=${counts[3]} Orders=${counts[4]} Reviews=${counts[5]}`);
+  // A few example emails so the demo buyer's inbox (Settings page) is not empty.
+  // Created directly (not sent through SMTP) because the demo addresses are not real.
+  const inbox = [
+    ['welcome', {}],
+    ['orderConfirmed', { reference: 'TXH-CONF-DEMO1', event: 'Neon Skyline Live', date: 'see My Tickets', seat: 'East Stand E1 · Row F · Seats 04-05', total: 445, seller: 'Khalid Saleh' }],
+    ['orderDelivered', { reference: 'TXH-CONF-DEMO2', event: 'The Last Curtain' }],
+  ];
+  for (const [kind, values] of inbox) {
+    const { subject, body } = templates[kind]({ name: buyer.fullName, ...values });
+    await EmailMessage.create({ userId: buyer.id, toEmail: buyer.email, kind, subject, body: `${body}\n\n— TixHub, the trusted ticket resale marketplace`, status: 'saved' });
+  }
+
+  const counts = await Promise.all([User.count(), SellerProfile.count(), Event.count(), Ticket.count(), Order.count(), Review.count(), EmailMessage.count()]);
+  console.log(`Seeded Users=${counts[0]} SellerProfiles=${counts[1]} Events=${counts[2]} Tickets=${counts[3]} Orders=${counts[4]} Reviews=${counts[5]} EmailMessages=${counts[6]}`);
   console.log(`Demo logins (password ${DEMO_PASSWORD}): buyer@tixhub.test (buyer), demo@tixhub.test (seller), alya.rahman@tixhub.test (seller)`);
   await sequelize.close();
 }

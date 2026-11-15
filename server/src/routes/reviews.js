@@ -3,6 +3,7 @@ const { sequelize, Order, Ticket, SellerProfile, Review } = require('../models')
 const { requireAuth } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../middleware/errorHandler');
 const { refreshTrustScore, trustBreakdown } = require('../services/trustScore');
+const { queueEmail } = require('../services/email');
 
 const router = express.Router();
 
@@ -34,6 +35,7 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     return { review, seller };
   });
 
+  queueEmail(result.seller.userId, 'newReview', { rating, comment, trustScore: result.seller.trustScore });
   res.status(201).json({
     review: { id: result.review.id, rating, tags, comment },
     seller: { id: result.seller.publicId, trustScore: result.seller.trustScore, breakdown: trustBreakdown(result.seller) },

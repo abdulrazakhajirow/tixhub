@@ -82,3 +82,18 @@ export const ordersApi = {
 export const reviewsApi = {
   create: (payload) => api('/reviews', { method: 'POST', body: payload, auth: true }),
 };
+
+export const accountApi = {
+  get: () => api('/account', { auth: true }),
+  update: (payload) => api('/account', { method: 'PATCH', body: payload, auth: true }),
+  uploadAvatar: (file) => {
+    const data = new FormData();
+    data.append('photo', file);
+    return api('/account/avatar', { method: 'POST', formData: data, auth: true });
+  },
+  changePassword: (currentPassword, newPassword) => api('/account/password', { method: 'PATCH', body: { currentPassword, newPassword }, auth: true }),
+  updateSettings: (settings) => api('/account/settings', { method: 'PATCH', body: settings, auth: true }),
+  paymentCards: () => api('/account/payment-cards', { auth: true }),
+  emails: () => api('/account/emails', { auth: true }),
+  remove: (password) => api('/account', { method: 'DELETE', body: { password }, auth: true }),
+};
