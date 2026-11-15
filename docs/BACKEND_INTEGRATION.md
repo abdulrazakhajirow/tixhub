@@ -224,3 +224,57 @@ Environment: Windows 11 laptop, Node.js 24.18, npm 11.16, PostgreSQL 18 (local),
 | Log in as buyer@tixhub.test → My Tickets shows 2 orders from database | Pass |
 | Rate seller (5 stars + comment) → "Review Submitted", seller Trust Score shown (95) | Pass |
 | Events → Midnight Echoes Tour → Select Ticket → Checkout → test card → order TXH-CONF-814230, SAR 456 | Pass (order saved in database) |
+
+## 10. Account, Settings and Email notifications (added 15 Nov 2026)
+
+### 10.1 New table and columns (migration `20261115000000-account-settings-and-emails`)
+
+| Change | Purpose |
+| --- | --- |
+| `Users.notifyEmail` (boolean) | User's email-notification setting |
+| `Users.avatarFile` | Uploaded profile photo |
+| `Users.passwordChangedAt` | Shown in Settings > Security |
+| `Users.deletedAt` | Account deletion (anonymised, history kept) |
+| `EmailMessages` table | Every email TixHub creates (to, subject, body, kind, status) |
+
+### 10.2 New endpoints (all require login)
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/account | Profile, own Trust Score, reviews received, recent orders and listings |
+| PATCH | /api/account | Update name, email, phone |
+| POST | /api/account/avatar | Upload profile photo (JPG/PNG/WebP, max 2 MB) |
+| PATCH | /api/account/password | Change password (current password required) |
+| PATCH | /api/account/settings | Turn email notifications on/off |
+| GET | /api/account/payment-cards | Cards used in past orders (last 4 digits only) |
+| GET | /api/account/emails | The user's email inbox |
+| DELETE | /api/account | Delete account (password required; blocked while orders await delivery) |
+
+### 10.3 Email design
+
+Every email is saved in `EmailMessages` and shown in **Settings > Notifications & email inbox**, so it works offline.
+If `SMTP_USER` and `SMTP_PASS` are set in `server/.env` (Gmail App Password), the same email is also delivered
+through Gmail with Nodemailer. Status values: `saved` (inbox only), `sent` (delivered), `failed` (SMTP error, the
+user's action still succeeds), `muted` (notifications turned off; security emails are always sent).
+
+| Trigger | Recipient | Email |
+| --- | --- | --- |
+| Register | User | Welcome to TixHub |
+| Listing created | Seller | Your listing is live |
+| Purchase | Buyer | Order confirmed |
+| Purchase | Seller | Your ticket sold (price, fee, payout) |
+| Order delivered | Buyer | Ticket received, please rate your seller |
+| Order delivered | Seller | Delivery confirmed + new Trust Score |
+| Order cancelled | Buyer | Order cancelled |
+| Review submitted | Seller | New review + new Trust Score |
+| Password changed | User | Security alert |
+| Profile updated | User | Profile updated |
+
+### 10.4 Test results
+
+- `npm test`: **13 / 13 passed** on the laptop (9 original + 4 new: profile read/update and duplicate email,
+  notification setting and payment cards, all 6 email triggers, change password then delete account).
+- SMTP delivery tested against a local test mail server: email delivered (`status = sent`); with the mail server
+  stopped, the profile update still succeeded and the email was marked `failed`.
+- Laptop UI test: Profile shows real data; Settings shows real profile, payment-card history and inbox;
+  editing the phone number saved to the database and added "Your TixHub profile was updated" to the inbox.
