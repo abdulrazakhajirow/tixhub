@@ -609,7 +609,7 @@ function WithdrawDialog({ listing, onCancel, onConfirm }) {
         <AlertTriangle className="h-7 w-7 text-[#F2B766]" />
         <h2 className="mt-4 font-['Space_Grotesk'] text-3xl font-black text-[#F4F3EE]">Withdraw listing?</h2>
         <p className="mt-3 text-sm font-semibold leading-6 text-[#A4AAA6]">
-          This will remove {listing.reference} from active prototype review queues on this device. It will not affect real tickets or payments.
+          This will withdraw {listing.reference}. Buyers will no longer see it, and you can list the ticket again later.
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <button onClick={onCancel} className="min-h-12 border border-[#F4F3EE]/14 px-4 text-sm font-black text-[#F4F3EE]">Cancel</button>

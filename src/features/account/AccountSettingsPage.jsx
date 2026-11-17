@@ -258,7 +258,7 @@ export default function AccountSettingsPage({
                   ))}
                 </div>
               )}
-              <p className="text-[11px] text-[#A4AAA6]/70">Payments use test cards in this prototype; no real charge is made.</p>
+              <p className="text-[11px] text-[#A4AAA6]/70">Payments use test cards; no real charge is made.</p>
             </Card>
 
             {/* ── NOTIFICATIONS + INBOX ── */}

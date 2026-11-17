@@ -293,7 +293,7 @@ function PremiumTicketFront({ state, compact }) {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#68E6A0]">TixHub</p>
-              <p className="mt-2 text-[9px] font-black uppercase tracking-[0.18em] text-[#A4AAA6]">Prototype Event</p>
+              <p className="mt-2 text-[9px] font-black uppercase tracking-[0.18em] text-[#A4AAA6]">Featured Event</p>
             </div>
             <StatusPill state={state} />
           </div>
@@ -420,12 +420,12 @@ function TrustSequence() {
     <section id="trust" className="bg-[#050606] px-5 py-20 sm:px-8 lg:px-12 lg:py-10">
       <div className="mx-auto grid max-w-[1440px] gap-10 lg:min-h-[680px] lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div className="max-w-2xl">
-          <p className="mb-5 text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Prototype trust checks</p>
+          <p className="mb-5 text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Trust checks</p>
           <h2 className="font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">
             KNOW YOUR SEAT.<br />CAN THE SELLER BE TRUSTED?<br />BEFORE YOU PAY THE PRICE.
           </h2>
           <p className="mt-7 text-lg font-semibold leading-8 text-[#A4AAA6]">
-            TixHub keeps the buyer focused on the practical checks that matter in a resale prototype: ticket evidence, seller status, seat details and fair-price guidance.
+            TixHub keeps the buyer focused on the practical checks that matter in a resale marketplace: ticket evidence, seller status, seat details and fair-price guidance.
           </p>
         </div>
 
@@ -434,7 +434,7 @@ function TrustSequence() {
           <div className="relative grid gap-5 lg:grid-cols-[1fr_0.8fr]">
             <div className="rounded-[14px] border border-[#F4F3EE]/12 bg-[#050606]/72 p-5">
               <div className="mb-5 flex items-center justify-between gap-4">
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Prototype check</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Trust check</p>
                 <span className="rounded-full border border-[#68E6A0]/35 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#68E6A0]">Ready to review</span>
               </div>
               <div className="space-y-3">
@@ -742,7 +742,7 @@ export default function LandingPage({ onNavigateToLanding, onNavigateToMarketpla
             <div className="mb-14 max-w-5xl">
               <p className="text-xs font-black uppercase tracking-[0.24em] text-[#68E6A0]">Featured live events</p>
               <h2 className="mt-5 font-['Space_Grotesk'] text-5xl font-black leading-[0.9] tracking-tight text-[#F4F3EE] sm:text-7xl">EVENTS WORTH<br />SHOWING UP FOR.</h2>
-              <p className="mt-6 max-w-2xl text-sm font-semibold uppercase tracking-[0.16em] text-[#F4F3EE]/58">Prototype/demo events with original fictional identities.</p>
+              <p className="mt-6 max-w-2xl text-sm font-semibold uppercase tracking-[0.16em] text-[#F4F3EE]/58">Demo events with fictional team and artist names.</p>
             </div>
             <div className="grid gap-6 lg:grid-cols-[1.65fr_1fr]"><MatchPoster match={matches[0]} featured onSelect={onNavigateToMarketplace} /><div className="grid gap-6"><MatchPoster match={matches[1]} onSelect={onNavigateToMarketplace} /><MatchPoster match={matches[2]} onSelect={onNavigateToMarketplace} /></div></div>
           </div>

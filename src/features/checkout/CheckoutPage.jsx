@@ -204,7 +204,7 @@ export default function CheckoutPage({
 
             <Panel title="Payment method">
               <div className="bg-[#050606] p-4">
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#F2B766]">Prototype payment — no real charge will be made</p>
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#F2B766]">Test payment — no real charge will be made</p>
                 <p className="mt-2 text-sm font-semibold leading-6 text-[#A4AAA6]">
                   Use the visual test fields below only. Card information is not stored or sent to a payment processor.
                 </p>
@@ -319,7 +319,7 @@ function CompactTicketSummary({ order, ticketDetailsOpen, setTicketDetailsOpen, 
         <SummaryLine label="Quantity" value={order.quantity} />
         <SummaryLine label="View" value={order.viewCategory} />
         <SummaryLine label="Transfer" value={order.transferMethod} />
-        <SummaryLine label="Seller" value={order.sellerName || `Prototype seller ${order.sellerInitials}`} />
+        <SummaryLine label="Seller" value={order.sellerName || `Seller ${order.sellerInitials}`} />
         <SummaryLine label="Identity" value={order.identityVerified ? 'Demo verified' : 'Review required'} />
       </div>
       {order.sellerId && (
@@ -372,7 +372,7 @@ function OrderSummary({ order, submitState, disabled, disabledReason, onSubmit }
 
       <div className="mt-5 rounded-xl border border-[#68E6A0]/24 bg-[#050606] p-3 text-xs">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-black text-[#F4F3EE]">Seller: {order.sellerName || `Prototype seller ${order.sellerInitials}`}</span>
+          <span className="font-black text-[#F4F3EE]">Seller: {order.sellerName || `Seller ${order.sellerInitials}`}</span>
           <span className="inline-flex items-center gap-1 whitespace-nowrap font-black text-[#68E6A0]"><ShieldCheck className="h-3.5 w-3.5" />Prototype seller</span>
         </div>
         <div className="mt-2 flex flex-col gap-1 text-[#A4AAA6]">
@@ -387,7 +387,7 @@ function OrderSummary({ order, submitState, disabled, disabledReason, onSubmit }
       </div>
       <div className="mt-5 flex gap-3 bg-[#050606] p-4 text-sm font-semibold leading-6 text-[#A4AAA6]">
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#68E6A0]" />
-        <p>Buyer Protection is included for this prototype checkout. No real payment or ticket transfer occurs.</p>
+        <p>Buyer Protection is included. Payment uses a test card (no real charge); the seller transfers the ticket after payment is confirmed.</p>
       </div>
       <button
         onClick={onSubmit}
@@ -443,10 +443,10 @@ function SummaryLine({ label, value, strong = false }) {
 
 function formatPrototypeRating(order) {
   if (typeof order.sellerRating === 'number') {
-    const reviewLabel = order.sellerReviewCount === 1 ? 'prototype review' : 'prototype reviews';
+    const reviewLabel = order.sellerReviewCount === 1 ? 'review' : 'reviews';
     return `${order.sellerRating.toFixed(1)} out of 5 — ${order.sellerReviewCount} ${reviewLabel}`;
   }
-  return 'Prototype seller information';
+  return 'New seller · no reviews yet';
 }
 
 function FieldError({ message }) {

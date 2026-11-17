@@ -43,7 +43,7 @@ const fixtures = prototypeEvents.map((event) => {
 const steps = [
   { id: 0, short: 'Enter Event', title: 'Which event is your ticket for?' },
   { id: 1, short: 'Ticket Details', title: 'Tell us about your ticket.' },
-  { id: 2, short: 'Upload Ticket', title: 'Upload your ticket for review.' },
+  { id: 2, short: 'Upload Ticket', title: 'Upload your ticket.' },
   { id: 3, short: 'Price Suggestion', title: 'Choose your listing price.' },
   { id: 4, short: 'Review', title: 'Review your listing.' },
 ];
@@ -621,9 +621,9 @@ function SeatDetailsStep({ form, updateForm, errors, correction }) {
 
 function VerifyTicketStep({ upload, handleFile, uploadInputRef, setUpload, retryUpload, errors }) {
   const uploadStatus = {
-    idle: 'Ready for review',
-    uploading: 'Uploading prototype file...',
-    ready: 'File received · Verification pending',
+    idle: 'No file yet',
+    uploading: 'Preparing file...',
+    ready: 'File attached · checked on upload',
     invalid: 'Invalid file',
     error: 'Upload error',
   }[upload.status];
@@ -631,7 +631,7 @@ function VerifyTicketStep({ upload, handleFile, uploadInputRef, setUpload, retry
   return (
     <div className="mt-6 space-y-5">
       <p className="text-sm font-semibold leading-6 text-[#A4AAA6]">
-        This is a prototype verification step. Upload a PDF, JPG or PNG so the listing can be reviewed. Avoid exposing unnecessary personal information.
+        Upload a PDF, JPG or PNG of your ticket. It is stored securely on the server and is never shown to buyers. Avoid exposing unnecessary personal information.
       </p>
       <div
         onDragOver={(event) => event.preventDefault()}
@@ -643,7 +643,7 @@ function VerifyTicketStep({ upload, handleFile, uploadInputRef, setUpload, retry
       >
         <FileUp className="mx-auto h-9 w-9 text-[#68E6A0]" />
         <p className="mt-3 font-black text-[#F4F3EE]">Drag and drop your ticket file</p>
-        <p className="mt-1 text-sm font-semibold text-[#A4AAA6]">PDF, JPG or PNG · prototype upload only</p>
+        <p className="mt-1 text-sm font-semibold text-[#A4AAA6]">PDF, JPG or PNG · max 5 MB</p>
         <input
           ref={uploadInputRef}
           type="file"
@@ -748,7 +748,7 @@ function ReviewStep({ form, upload, pricing, errors, updateForm, setStep, submis
         <EditableSummary label="Ticket" value={formatSellLocation(form)} onEdit={() => setStep(1)} />
         <EditableSummary label="Quantity" value={form.quantity} onEdit={() => setStep(1)} />
         <EditableSummary label="Ticket type" value={form.format} onEdit={() => setStep(1)} />
-        <EditableSummary label="Uploaded-file status" value={upload.status === 'ready' ? 'File received · Verification pending' : 'Ready for review'} onEdit={() => setStep(2)} />
+        <EditableSummary label="Uploaded-file status" value={upload.status === 'ready' ? `Attached: ${upload.fileName}` : 'No file yet'} onEdit={() => setStep(2)} />
         <EditableSummary label="Seller’s price" value={`SAR ${pricing.price}`} onEdit={() => setStep(3)} />
         <SummaryLine label="Estimated fee" value={`SAR ${pricing.fee}`} />
         <SummaryLine label="Estimated seller proceeds" value={`SAR ${pricing.sellerReceives}`} />
@@ -757,7 +757,7 @@ function ReviewStep({ form, upload, pricing, errors, updateForm, setStep, submis
       <div className="space-y-3">
         <CheckField label="I confirm that these event and ticket details are accurate." checked={form.accurate} onChange={(value) => updateForm('accurate', value)} error={errors.accurate} />
         <CheckField label="I confirm that I am authorised to list this ticket." checked={form.authorised} onChange={(value) => updateForm('authorised', value)} error={errors.authorised} />
-        <CheckField label="I understand that the listing may require review." checked={form.reviewRequired} onChange={(value) => updateForm('reviewRequired', value)} error={errors.reviewRequired} />
+        <CheckField label="I understand that the listing goes live after automated checks (event, price cap, file type)." checked={form.reviewRequired} onChange={(value) => updateForm('reviewRequired', value)} error={errors.reviewRequired} />
       </div>
     </div>
   );
@@ -781,7 +781,7 @@ function ListingPreview({ form, selectedFixture, upload, pricing, matchStatus })
               <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#A4AAA6]">Buyer total</p>
               <p className="font-['Space_Grotesk'] text-3xl font-black text-[#F2B766]">SAR {pricing.total}</p>
             </div>
-            <span className="text-xs font-black text-[#68E6A0]">{upload.status === 'ready' ? 'Pending review' : 'Ready for review'}</span>
+            <span className="text-xs font-black text-[#68E6A0]">{upload.status === 'ready' ? 'Ready to publish' : 'Draft'}</span>
           </div>
         </div>
       </div>
@@ -960,7 +960,7 @@ function validateStep(step, form, upload, selectedFixture) {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 8) errors.quantity = 'Enter 1 to 8 tickets.';
     if (eventKind(`${form.competition} ${form.awayTeam}`) !== 'festival' && quantity > 1 && !String(form.seatEnd).trim()) errors.seatEnd = 'Add the last seat number.';
   }
-  if (step === 2 && upload.status !== 'ready') errors.upload = 'Upload a valid prototype ticket file before continuing.';
+  if (step === 2 && upload.status !== 'ready') errors.upload = 'Upload a valid ticket file (PDF, JPG or PNG) before continuing.';
   if (step === 3) {
     const price = Number(form.price);
     if (!Number.isFinite(price) || price <= 0) errors.price = 'Enter a valid SAR price.';

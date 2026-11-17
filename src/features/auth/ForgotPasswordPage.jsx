@@ -27,7 +27,7 @@ export default function ForgotPasswordPage({
             <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-[#68E6A0]">Password recovery</p>
             <h1 className="mt-4 font-['Space_Grotesk'] text-4xl font-black text-[#F4F3EE]">Recovery not connected</h1>
             <p className="mt-3 text-sm font-semibold leading-6 text-[#A4AAA6]">
-              Password recovery is not connected in this prototype. Return to Login and use your prototype details.
+              Password reset by email is not available yet. Return to Login, or change your password in Settings once you are logged in.
             </p>
             <button onClick={onNavigateToAuth} className="mt-6 min-h-12 w-full bg-[#68E6A0] px-5 text-sm font-black text-[#050606]">
               Return to Login

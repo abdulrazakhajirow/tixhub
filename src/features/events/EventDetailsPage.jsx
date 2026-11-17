@@ -812,7 +812,7 @@ function NoListingsState({ clearFilters }) {
       <Ticket className="mx-auto h-10 w-10 text-[#68E6A0]" />
       <h2 className="mt-4 font-['Space_Grotesk'] text-2xl font-black">No listings in this area.</h2>
       <p className="mx-auto mt-2 max-w-md text-sm font-semibold leading-6 text-[#A4AAA6]">
-        This prototype area has no verified listings matching the current filters. View all areas to compare available tickets.
+        This area has no verified listings matching the current filters. View all areas to compare available tickets.
       </p>
       <button onClick={clearFilters} className="mt-5 inline-flex items-center gap-2 bg-[#68E6A0] px-4 py-3 text-sm font-black text-[#050606]">
         <RotateCcw className="h-4 w-4" />
@@ -843,7 +843,7 @@ function SeatMarketError({ onRetry, onBack }) {
       <AlertTriangle className="h-9 w-9 text-[#E87064]" />
       <h2 className="mt-4 font-['Space_Grotesk'] text-3xl font-black">Could not load this event.</h2>
       <p className="mt-2 max-w-xl text-sm font-semibold leading-6 text-[#A4AAA6]">
-        This prototype event is not available. Retry the request or return to events.
+        This event is not available. Retry the request or return to events.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <button onClick={onRetry} className="border border-[#F4F3EE]/14 px-5 py-3 text-sm font-black text-[#F4F3EE]">Retry</button>

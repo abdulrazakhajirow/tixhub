@@ -7,28 +7,28 @@ const topics = [
     group: 'Buying help',
     items: [
       ['How do I choose a ticket?', 'Open an event, compare the location, seller trust, transfer method and final total, then continue to checkout.'],
-      ['Where do purchased tickets appear?', 'Prototype purchases are saved on this device and appear in My Tickets.'],
+      ['Where do purchased tickets appear?', 'Purchases are saved to your account and appear in My Tickets on any device you log in from.'],
     ],
   },
   {
     group: 'Selling help',
     items: [
       ['Can I sell with the same account?', 'Yes. One TixHub account can buy tickets, sell tickets and manage account settings.'],
-      ['Why does my listing require review?', 'New events, uploaded files and requested corrections stay in prototype review states before appearing as active listings.'],
+      ['When does my listing go live?', 'Immediately after automated checks: the event exists, the price is not above face value + 30%, and the ticket file is a PDF, JPG or PNG under 5 MB.'],
     ],
   },
   {
-    group: 'Payment prototype',
+    group: 'Payment',
     items: [
-      ['Will my card be charged?', 'No real charge is made in this university frontend prototype. Payment forms demonstrate validation only.'],
-      ['Are fees final?', 'Fees are prototype estimates shown consistently in checkout and account records.'],
+      ['Will my card be charged?', 'No. TixHub is a university project and uses test cards only, so no real charge is made.'],
+      ['Are fees final?', 'The marketplace fee is 6% of the ticket price and is shown before you pay.'],
     ],
   },
   {
     group: 'Ticket access',
     items: [
-      ['Can I view a real QR code?', 'No. The prototype never exposes real barcodes, QR codes, booking references or personal ticket data.'],
-      ['What does transfer pending mean?', 'It is a simulated status showing where transfer verification would happen in a real product.'],
+      ['Can I view a real QR code?', 'No. TixHub never shows barcodes, QR codes or personal ticket data on the website.'],
+      ['What does transfer pending mean?', 'Your payment is confirmed and the seller is transferring the ticket. Click Confirm received in My Tickets when it arrives.'],
     ],
   },
 ];
@@ -97,7 +97,7 @@ export default function SupportPage({
             <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Help & Support</p>
             <h1 className="mt-3 font-['Space_Grotesk'] text-4xl font-black leading-none text-[#F4F3EE] sm:text-6xl">Get help with TixHub.</h1>
             <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-[#A4AAA6]">
-              Find prototype guidance for buying, selling, checkout and ticket access. Contact form submission is simulated only.
+              Help for buying, selling, checkout and ticket access.
             </p>
           </div>
           <form role="search" className="relative">
@@ -148,7 +148,7 @@ export default function SupportPage({
                   setSubmitted(false);
                 }}
                 className="min-h-32 w-full bg-[#050606] p-3 text-sm font-bold text-[#F4F3EE] outline-none ring-1 ring-[#F4F3EE]/10 focus:ring-2 focus:ring-[#68E6A0]"
-                placeholder="Describe the prototype issue you want help with."
+                placeholder="Describe the issue you want help with."
               />
             </label>
             <button
@@ -161,7 +161,7 @@ export default function SupportPage({
             </button>
             {submitted && (
               <p role="status" className="mt-4 bg-[#050606] p-3 text-sm font-bold text-[#F4F3EE]">
-                Prototype message captured locally for demonstration. No real support ticket was sent.
+                Support messages are not sent yet in this version. Please contact us by email instead.
               </p>
             )}
           </aside>

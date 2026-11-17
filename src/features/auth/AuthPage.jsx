@@ -149,7 +149,7 @@ export default function AuthPage({
             </p>
             {isRegister && (
               <div className="mt-5 bg-[#050606] p-4 text-xs font-bold uppercase tracking-[0.14em] text-[#F2B766]">
-                Prototype account — no real account will be created
+                One account to buy and sell · password stored securely
               </div>
             )}
 
@@ -161,7 +161,7 @@ export default function AuthPage({
               >
                 {submitState === 'success' ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#68E6A0]" /> : <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#E87064]" />}
                 <div>
-                  <p>{submitState === 'success' ? (isRegister ? 'Prototype account created. Redirecting...' : 'Logged in. Redirecting...') : formError}</p>
+                  <p>{submitState === 'success' ? (isRegister ? 'Account created. Redirecting...' : 'Logged in. Redirecting...') : formError}</p>
                   {submitState === 'error' && formError.includes('Temporary') && (
                     <button onClick={retry} className="mt-2 min-h-10 text-sm font-black text-[#68E6A0]">Retry</button>
                   )}

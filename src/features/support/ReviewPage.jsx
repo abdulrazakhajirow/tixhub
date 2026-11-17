@@ -284,7 +284,7 @@ export default function ReviewPage({
           {/* 8. Subtext Footer */}
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#A4AAA6]/70 pt-1">
             <ShieldCheck className="w-3.5 h-3.5 text-[#A4AAA6]" />
-            <span>Your feedback helps maintain marketplace trust in this prototype</span>
+            <span>Your rating updates the seller's Trust Score</span>
           </div>
         </div>
       </main>

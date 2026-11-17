@@ -118,7 +118,7 @@ export default function GlobalHeader({
     {
       id: 2,
       title: 'Verification Complete',
-      message: 'Your account verification status is now complete for prototype buying and selling.',
+      message: 'Your account is ready for buying and selling.',
       time: '1h ago',
       unread: false,
     },
