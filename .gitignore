@@ -35,3 +35,4 @@ setup-log.txt
 update-log.txt
 feedback-results.csv
 feedback-report.txt
+server/tests/data-validation-results.json

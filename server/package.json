@@ -13,7 +13,10 @@
     "db:check": "node src/seed/checkDb.js",
     "feedback:report": "node src/seed/feedbackReport.js",
     "db:reset": "sequelize-cli db:migrate:undo:all && sequelize-cli db:migrate && node src/seed/seed.js",
-    "test": "node --test --test-concurrency=1 tests/api.test.js"
+    "test": "node --test --test-concurrency=1 tests/unit.test.js tests/api.test.js",
+    "test:unit": "node --test tests/unit.test.js",
+    "test:api": "node --test tests/api.test.js",
+    "test:data": "node tests/data-validation.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
