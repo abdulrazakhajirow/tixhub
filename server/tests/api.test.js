@@ -88,7 +88,11 @@ test('FR4 price suggestion stays within face value + 30% cap', async () => {
 test('FR5 demand indicator returns Low / Medium / High', async () => {
   const { data } = await call('/events/RF-JW-1024/demand');
   assert.ok(['Low', 'Medium', 'High'].includes(data.demand));
-  assert.equal(data.demand, 'High', 'seeded with more recent sales than listings');
+  // The level must follow the rule for the CURRENT data (sales age out after 7 days,
+  // so the expected level is calculated instead of hard-coded).
+  const ratio = data.recentSales / Math.max(data.activeListings, 1);
+  const expected = ratio >= 1 ? 'High' : ratio >= 0.4 ? 'Medium' : 'Low';
+  assert.equal(data.demand, expected, `ratio ${ratio.toFixed(2)} should give ${expected}`);
 });
 
 test('FR3 seller creates a listing; price above the cap is rejected', async () => {

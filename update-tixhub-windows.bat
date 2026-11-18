@@ -13,7 +13,9 @@ call npm install --no-audit --no-fund >> "%LOG%" 2>&1 || goto fail
 echo [2/4] Updating database tables...
 echo ===== db:migrate >> "%LOG%"
 call npm run db:migrate >> "%LOG%" 2>&1 || goto fail
-echo [3/4] Running tests...
+echo [3/4] Running tests on fresh demo data...
+echo ===== db:seed (fresh data for tests) >> "%LOG%"
+call npm run db:seed >> "%LOG%" 2>&1
 echo ===== npm test >> "%LOG%"
 call npm test >> "%LOG%" 2>&1
 echo ===== db:seed (clean demo data) >> "%LOG%"
