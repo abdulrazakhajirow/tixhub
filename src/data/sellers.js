@@ -115,7 +115,7 @@ export const prototypeSellers = [
     reviewCount: 3,
     completedSales: 128,
     memberSince: '2024',
-    responseLabel: 'Prototype account seller',
+    responseLabel: 'Demo seller account',
     reviews: [
       { id: 'rev-current-1', buyer: 'Verified buyer', rating: 5, date: '2 days ago', text: 'Fast transfer and accurate ticket description.' },
       { id: 'rev-current-2', buyer: 'Verified buyer', rating: 5, date: '1 week ago', text: 'Clear communication and transparent price.' },

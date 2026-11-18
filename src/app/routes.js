@@ -15,6 +15,7 @@ export const pages = {
   support: 'support',
   feedback: 'feedback',
   sellerProfile: 'seller-profile',
+  sellers: 'sellers',
   login: 'login',
   register: 'register',
   forgotPassword: 'forgot-password',
@@ -32,6 +33,7 @@ export const protectedPages = [
 
 export function pageFromPath(pathname = window.location.pathname) {
   if (pathname.startsWith('/checkout/')) return pages.checkout;
+  if (pathname === '/sellers') return pages.sellers;
   if (pathname.match(/^\/sellers\/([^/]+)/)) return pages.sellerProfile;
   const eventDetail = pathname.match(/^\/events\/([^/]+)/);
   if (eventDetail) return getEventById(eventDetail[1]) ? pages.matchDetail : pages.notFound;
@@ -68,6 +70,7 @@ export function pathForPage(pageId, ticketPayload = null, fallbackEventId = 'RF-
   if (nextPage === pages.review) return '/review';
   if (nextPage === pages.support) return '/support';
   if (nextPage === pages.feedback) return '/feedback';
+  if (nextPage === pages.sellers) return '/sellers';
   if (nextPage === pages.sellerProfile) return `/sellers/${ticketPayload?.sellerId || ticketPayload?.id || 'seller-current'}${ticketPayload?.returnTo ? `?returnTo=${encodeURIComponent(ticketPayload.returnTo)}` : ''}`;
   if (nextPage === pages.checkout) return `/checkout/${checkoutEventId || fallbackEventId}`;
   if (nextPage === pages.login || nextPage === 'auth') return '/login';

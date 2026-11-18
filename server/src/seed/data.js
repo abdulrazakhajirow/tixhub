@@ -263,7 +263,7 @@ module.exports = {
       "reviewCount": 3,
       "completedSales": 128,
       "memberSince": "2024",
-      "responseLabel": "Prototype account seller",
+      "responseLabel": "Demo seller account",
       "reviews": [
         {
           "rating": 5,

@@ -82,6 +82,7 @@ export default function GlobalHeader({
   const topNavActions = {
     marketplace: onNavigateToEvents || onNavigateToMarketplace,
     categories: onNavigateToCategories || (() => pushSpaRoute('/events?view=categories')),
+    sellers: () => pushSpaRoute('/sellers'),
     sell: onNavigateToSell,
     stubs: onNavigateToStubs,
   };

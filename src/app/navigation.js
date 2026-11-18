@@ -1,6 +1,7 @@
 export const topNavigation = [
   { label: 'Events', key: 'marketplace' },
   { label: 'Categories', key: 'categories' },
+  { label: 'Top Sellers', key: 'sellers' },
   { label: 'Sell', key: 'sell' },
   { label: 'My Tickets', key: 'stubs' },
 ];
