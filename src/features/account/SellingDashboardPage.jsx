@@ -650,7 +650,7 @@ function SummaryLine({ label, value }) {
 }
 
 function statusExplanation(status) {
-  if (status === 'Transfer pending') return "The seller's transfer is being reviewed.";
+  if (status === 'Transfer pending') return 'Payment confirmed. The seller is transferring your ticket.';
   if (status === 'Ready') return 'Your ticket details are ready to view.';
   if (status === 'Past or cancelled') return 'This event has passed.';
   return 'Order status is available for review.';
