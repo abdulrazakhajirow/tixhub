@@ -8,20 +8,21 @@ const { QUESTIONS, TASKS, ROLES } = require('../services/feedbackQuestions');
 
 const router = express.Router();
 
-// Simple protection against spam: max 5 submissions per IP address per hour.
+// Simple protection against spam: max 30 submissions per visitor address per hour.
+// Behind Netlify the visitor's address is in x-nf-client-connection-ip.
 const recent = new Map();
 function rateLimited(ip) {
   const now = Date.now();
   const list = (recent.get(ip) || []).filter((time) => now - time < 60 * 60 * 1000);
   list.push(now);
   recent.set(ip, list);
-  return list.length > 5;
+  return list.length > 30;
 }
 
 router.get('/questions', (req, res) => res.json({ questions: QUESTIONS, tasks: TASKS, roles: ROLES }));
 
 router.post('/', asyncHandler(async (req, res) => {
-  const ip = req.headers['cf-connecting-ip'] || req.ip;
+  const ip = req.headers['x-nf-client-connection-ip'] || req.headers['cf-connecting-ip'] || req.ip;
   if (rateLimited(ip)) throw new ApiError(429, 'Thank you! You have already sent several responses. Please try again later.');
 
   const ratings = {};
