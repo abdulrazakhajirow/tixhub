@@ -9,7 +9,7 @@ module.exports = {
       "title": "Riyadh Falcons vs Jeddah Waves",
       "category": "Sports",
       "type": "Football",
-      "competition": "Prototype Saudi Matchday",
+      "competition": "Saudi Matchday Series",
       "kickoff": "20:30",
       "venueName": "Kingdom Arena",
       "city": "Riyadh",
@@ -154,7 +154,7 @@ module.exports = {
         },
         {
           "rating": 5,
-          "text": "Fast prototype transfer confirmation and accurate section information."
+          "text": "Fast transfer confirmation and accurate section information."
         }
       ]
     },

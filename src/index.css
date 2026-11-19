@@ -90,3 +90,8 @@
 .animate-float {
   animation: floatParticle 14s linear infinite;
 }
+
+/* Leave room for the fixed bottom menu bar on phones and tablets, so the last button on a page is never hidden. */
+@media (max-width: 1279px) {
+  body { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -256,7 +256,7 @@ export default function MarketplacePage({
               <div>
                 <p className="text-sm font-black text-[#F4F3EE]">{filteredEvents.length} verified events</p>
                 <p className="mt-1 text-sm font-semibold text-[#A4AAA6]">
-                  {activeFilterCount > 0 ? `${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}` : 'Browsing all Saudi prototype events'}
+                  {activeFilterCount > 0 ? `${activeFilterCount} active filter${activeFilterCount === 1 ? '' : 's'}` : 'Browsing all upcoming events in Saudi Arabia'}
                 </p>
               </div>
               <label className="flex items-center gap-3 text-sm font-black text-[#A4AAA6]">
@@ -276,7 +276,7 @@ export default function MarketplacePage({
             {status === 'ready' && filteredEvents.length === 0 && (
               <EmptyState
                 title={hasQueryNoResult ? 'No events found for that search.' : 'No events found.'}
-                text={hasQueryNoResult ? 'Try another artist, team, venue or city.' : 'Reset filters to return to all available prototype events.'}
+                text={hasQueryNoResult ? 'Try another artist, team, venue or city.' : 'Reset filters to see all available events.'}
                 actionLabel="Reset search"
                 onAction={() => {
                   setQuery('');

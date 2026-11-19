@@ -132,6 +132,7 @@ export default function GlobalHeader({
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 flex w-full items-center justify-between border-b border-[#F4F3EE]/10 bg-[#050606]/90 px-4 py-3.5 backdrop-blur-xl selection:bg-[#68E6A0] selection:text-[#050606] sm:px-8 lg:px-12">
 
       {/* Brand Logo */}
@@ -350,14 +351,15 @@ export default function GlobalHeader({
           </button>
         </form>
       )}
+    </header>
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#F4F3EE]/10 bg-[#050606]/96 px-2 py-2 text-[11px] font-black text-[#A4AAA6] backdrop-blur xl:hidden">
         <button onClick={onNavigateToCategories || (() => pushSpaRoute('/events?view=categories'))} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Categories</button>
         <button onClick={onNavigateToEvents || onNavigateToMarketplace} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Events</button>
         <button onClick={onNavigateToSell} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Sell</button>
         <button onClick={onNavigateToStubs} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">My Tickets</button>
-        <button onClick={() => setIsUserMenuOpen((current) => !current)} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">Account</button>
+        <button onMouseDown={(event) => event.stopPropagation()} onClick={() => { if (!user.isLoggedIn) { (onNavigateToLogin || onNavigateToAuth || (() => pushSpaRoute('/login')))(); return; } setIsUserMenuOpen((current) => !current); setIsNotificationsOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="min-h-11 rounded-xl px-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">{user.isLoggedIn ? 'Account' : 'Log in'}</button>
       </nav>
-    </header>
+    </>
   );
 }
 

@@ -123,9 +123,25 @@ function ResponsiveImage({ name, alt, className = '', eager = false }) {
   );
 }
 
-function Header({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onSearchSubmit }) {
+function Header({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onSearchSubmit, onNavigateToPath, onNavigateToStubs, onNavigateToSettings, onNavigateToLogin, user }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const goPath = (path) => {
+    setIsMenuOpen(false);
+    if (onNavigateToPath) onNavigateToPath(path);
+    else { window.history.pushState({}, '', path); window.dispatchEvent(new PopStateEvent('popstate')); }
+  };
+  const menuItems = [
+    { label: 'Find events', action: () => { setIsMenuOpen(false); onNavigateToMarketplace?.(); } },
+    { label: 'Sell a ticket', action: () => { setIsMenuOpen(false); onNavigateToSell?.(); } },
+    { label: 'Top Sellers', action: () => goPath('/sellers') },
+    { label: 'My Tickets', action: () => { setIsMenuOpen(false); onNavigateToStubs ? onNavigateToStubs() : goPath('/stubs'); } },
+    user?.isLoggedIn
+      ? { label: 'Account settings', action: () => { setIsMenuOpen(false); onNavigateToSettings ? onNavigateToSettings() : goPath('/settings'); } }
+      : { label: 'Log in / Register', action: () => { setIsMenuOpen(false); onNavigateToLogin ? onNavigateToLogin() : goPath('/login'); } },
+    { label: 'Give feedback', action: () => goPath('/feedback') },
+  ];
   const submitSearch = (event) => {
     event.preventDefault();
     onSearchSubmit?.(searchQuery);
@@ -170,7 +186,7 @@ function Header({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setIsMobileSearchOpen((current) => !current)}
+            onClick={() => { setIsMobileSearchOpen((current) => !current); setIsMenuOpen(false); }}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F3EE]/14 text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] sm:hidden"
             aria-label="Open search"
             aria-expanded={isMobileSearchOpen}
@@ -179,9 +195,18 @@ function Header({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell
           </button>
           <button onClick={onNavigateToSell} className="hidden rounded-full border border-[#F4F3EE]/18 px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-[#F4F3EE] hover:border-[#68E6A0] sm:block">Sell</button>
           <button onClick={onNavigateToMarketplace} className="rounded-full bg-[#68E6A0] px-5 py-2.5 text-xs font-black uppercase tracking-[0.14em] text-[#050606]">Find</button>
-          <button className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F3EE]/14 md:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></button>
+          <button type="button" onClick={() => { setIsMenuOpen((current) => !current); setIsMobileSearchOpen(false); }} className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F4F3EE]/14 text-[#F4F3EE] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0] md:hidden" aria-label={isMenuOpen ? 'Close menu' : 'Open menu'} aria-expanded={isMenuOpen}>{isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
         </div>
       </div>
+      {isMenuOpen && (
+        <nav aria-label="Main menu" className="mx-auto mt-3 grid max-w-[1440px] gap-1 rounded-2xl border border-[#F4F3EE]/14 bg-[#050606]/95 p-2 backdrop-blur md:hidden">
+          {menuItems.map((item) => (
+            <button key={item.label} type="button" onClick={item.action} className="min-h-12 rounded-xl px-4 text-left text-sm font-bold text-[#F4F3EE] hover:bg-[#F4F3EE]/8 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      )}
       {isMobileSearchOpen && (
         <form
           role="search"
@@ -677,7 +702,8 @@ function EventSelectionPanel({ activeStep }) {
   );
 }
 
-export default function LandingPage({ onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onSearchSubmit }) {
+export default function LandingPage(props) {
+  const { onNavigateToLanding, onNavigateToMarketplace, onNavigateToSell, onSearchSubmit } = props;
   const [choice, setChoice] = useState('buy');
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll();
@@ -687,7 +713,7 @@ export default function LandingPage({ onNavigateToLanding, onNavigateToMarketpla
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#050606] text-[#F4F3EE] selection:bg-[#68E6A0] selection:text-[#050606]">
-      <Header onNavigateToLanding={onNavigateToLanding} onNavigateToMarketplace={onNavigateToMarketplace} onNavigateToSell={onNavigateToSell} onSearchSubmit={onSearchSubmit} />
+      <Header {...props} />
       <main>
         <section className="relative min-h-[100svh] overflow-hidden px-5 pt-28 sm:px-8 lg:px-12">
           <motion.div style={{ scale: heroScale }} className="absolute inset-0">
@@ -695,8 +721,8 @@ export default function LandingPage({ onNavigateToLanding, onNavigateToMarketpla
           </motion.div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#050606] via-[#050606]/82 to-[#050606]/18" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#050606] via-transparent to-[#050606]/42" />
-          <div className="relative mx-auto grid min-h-[calc(100svh-7rem)] max-w-[1440px] items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
-            <motion.div initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+          <div className="relative mx-auto grid min-h-[calc(100svh-7rem)] max-w-[1440px] grid-cols-1 items-center gap-12 lg:grid-cols-[0.95fr_1.05fr]">
+            <motion.div className="min-w-0" initial={reduceMotion ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
               <p className="mb-6 text-xs font-black uppercase tracking-[0.28em] text-[#68E6A0]">Live event ticket resale in Saudi Arabia</p>
               <h1 className="font-['Space_Grotesk'] text-6xl font-black leading-[0.84] tracking-tight text-[#F4F3EE] sm:text-8xl lg:text-[9rem]">THE EVENT<br />STARTS HERE.</h1>
               <motion.p initial={reduceMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.18 }} className="mt-8 max-w-2xl text-lg font-semibold leading-8 text-[#F4F3EE]/76 sm:text-xl">Buy and resell verified tickets for sports, concerts, festivals, theatre, comedy and other live events.</motion.p>

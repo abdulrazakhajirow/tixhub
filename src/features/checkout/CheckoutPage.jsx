@@ -320,7 +320,7 @@ function CompactTicketSummary({ order, ticketDetailsOpen, setTicketDetailsOpen, 
         <SummaryLine label="View" value={order.viewCategory} />
         <SummaryLine label="Transfer" value={order.transferMethod} />
         <SummaryLine label="Seller" value={order.sellerName || `Seller ${order.sellerInitials}`} />
-        <SummaryLine label="Identity" value={order.identityVerified ? 'Demo verified' : 'Review required'} />
+        <SummaryLine label="Identity" value={order.identityVerified ? 'Verified' : 'Review required'} />
       </div>
       {order.sellerId && (
         <button
@@ -373,10 +373,10 @@ function OrderSummary({ order, submitState, disabled, disabledReason, onSubmit }
       <div className="mt-5 rounded-xl border border-[#68E6A0]/24 bg-[#050606] p-3 text-xs">
         <div className="flex items-center justify-between gap-3">
           <span className="font-black text-[#F4F3EE]">Seller: {order.sellerName || `Seller ${order.sellerInitials}`}</span>
-          <span className="inline-flex items-center gap-1 whitespace-nowrap font-black text-[#68E6A0]"><ShieldCheck className="h-3.5 w-3.5" />Prototype seller</span>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap font-black text-[#68E6A0]"><ShieldCheck className="h-3.5 w-3.5" />Checked seller</span>
         </div>
         <div className="mt-2 flex flex-col gap-1 text-[#A4AAA6]">
-          <span>Identity status: {order.identityVerified ? 'Demo verified' : 'Review required'}</span>
+          <span>Identity status: {order.identityVerified ? 'Verified' : 'Review required'}</span>
           <span>{formatPrototypeRating(order)}</span>
         </div>
       </div>

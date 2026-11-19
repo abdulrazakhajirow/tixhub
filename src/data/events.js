@@ -5,7 +5,7 @@ export const prototypeEvents = [
     title: 'Riyadh Falcons vs Jeddah Waves',
     category: 'Sports',
     type: 'Football',
-    competition: 'Prototype Saudi Matchday',
+    competition: 'Saudi Matchday Series',
     dateBlock: '24 OCT',
     date: 'Saturday, 24 October',
     kickoff: '20:30',

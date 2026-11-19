@@ -1,6 +1,6 @@
 export const prototypeMatch = {
   id: 'RF-JW-1024',
-  competition: 'Prototype Saudi Matchday',
+  competition: 'Saudi Matchday Series',
   home: 'Riyadh Falcons',
   away: 'Jeddah Waves',
   title: 'Riyadh Falcons vs Jeddah Waves',

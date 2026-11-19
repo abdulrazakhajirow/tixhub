@@ -46,10 +46,10 @@ export default function OrderConfirmationPage({
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#68E6A0]/30 bg-[#68E6A0]/12 text-[#68E6A0]">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
-              <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Prototype purchase complete</p>
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-[#68E6A0]">Purchase complete</p>
               <h1 className="mt-3 font-['Space_Grotesk'] text-4xl font-black leading-none text-[#F4F3EE] sm:text-6xl">Your order is recorded.</h1>
               <p className="mt-4 max-w-xl text-sm font-semibold leading-6 text-[#A4AAA6]">
-                No real payment was charged and no real ticket was transferred. This confirmation shows how TixHub would summarize a completed prototype purchase.
+                Payment was confirmed with the test card. The seller has been notified and will transfer your ticket.
               </p>
             </div>
             <div className="rounded-2xl border border-[#F4F3EE]/10 bg-[#050606] p-4 sm:min-w-[220px]">
@@ -74,7 +74,7 @@ export default function OrderConfirmationPage({
               <ShieldCheck className="h-5 w-5 text-[#68E6A0]" />
               <h2 className="mt-3 font-['Space_Grotesk'] text-2xl font-black text-[#F4F3EE]">Marketplace safety note</h2>
               <p className="mt-3 text-sm font-semibold leading-6 text-[#A4AAA6]">
-                Prototype records never expose barcodes, QR codes, personal ticket data or real transfer access.
+                TixHub never shows barcodes, QR codes or personal ticket data on this page.
               </p>
             </article>
           </div>
@@ -89,7 +89,7 @@ export default function OrderConfirmationPage({
             </button>
             <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#F4F3EE]/14 px-6 text-sm font-black text-[#A4AAA6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#68E6A0]">
               <Download className="h-4 w-4" />
-              Download prototype receipt
+              Download receipt
             </button>
           </div>
         </section>
