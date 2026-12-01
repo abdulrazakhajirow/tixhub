@@ -1,7 +1,25 @@
 # TixHub
 
-TixHub is a ticket resale marketplace for sports and entertainment events in Saudi Arabia (Final Year Project).
-It has a **React frontend** (this folder) and a **Node.js/Express REST API with PostgreSQL** (`server/`).
+**A secure ticket resale marketplace for sports and entertainment events in Saudi Arabia.**
+Final Year Project, Bachelor of Software Engineering (Hons), City University Malaysia (2026).
+
+Fans often resell tickets in WhatsApp groups and on social media, with no way to check the seller and no fair-price guidance.
+TixHub puts resale in one place and adds three things buyers and sellers were missing:
+
+- **Seller Trust Score (0–100)**: built from ratings (50%), delivery rate (30%) and experience (20%), shown on every listing.
+- **Demand indicator**: every event shows Low, Medium or High demand from sales in the last 7 days.
+- **Smart price suggestion**: a suggested price and range from market data, with a cap of 30% above face value.
+
+Plus: one account to buy and sell, checkout with a clear 6% fee, a ticket can only be sold once (database transactions),
+"Confirm received" tracking, verified reviews, an in-app inbox, and a mobile-first layout.
+
+| Home | Event and sellers | Sell with price suggestion |
+| --- | --- | --- |
+| ![Home](documentation/screenshots/fig_01_homepage_1440.png) | ![Event detail](documentation/screenshots/fig_05_event_detail_1440.png) | ![Sell](documentation/screenshots/fig_09_sell_stepper_1440.png) |
+| **My Tickets** | **Seller profile** | **Mobile** |
+| ![My Tickets](documentation/screenshots/fig_08_my_tickets_1440.png) | ![Seller profile](documentation/screenshots/fig_13_seller_profile_1440.png) | ![Mobile](documentation/screenshots/fig_02_homepage_390.png) |
+
+**Testing:** 25/25 automated API tests, 23/23 integration checks, 40/40 data-validation cases, user acceptance rating 4.75/5.
 
 Real payment processing, escrow and real ticket transfer are out of scope: checkout accepts a test card.
 
